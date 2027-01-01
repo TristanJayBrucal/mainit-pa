@@ -3,10 +3,11 @@
   const COLD = 75 * 60, HOT = 45 * 60, still = matchMedia('(prefers-reduced-motion:reduce)').matches, Q = v => Math.round(v * 50);
   const sec = t => (t / 60).toFixed(2), fmt = sec, gap = d => Math.abs(d / 60).toFixed(2), sign = d => (d > 0 ? '+' : d < 0 ? '-' : '±') + gap(d);
   const today = () => Math.floor((Date.now() + 288e5) / 864e5) - Date.UTC(2027, 0, 1) / 864e5; // a new course at midnight in the Philippines
+  const week = () => Math.floor((today() + 4) / 7) + 1; // contest weeks run Monday to Sunday in the Philippines
   const daySeed = d => DAYS[((d % DAYS.length) + DAYS.length) % DAYS.length][0];
 
   // ---- saved on this device
-  let save = { runs: 0, best: null, mute: false, gfx: 'auto', tier: null, bests: {}, friends: {}, learn: {}, wear: { shirt: 0, tray: 0 }, name: '', days: [], gold: false, seen: [], parols: {}, streak: { n: 0, last: -9, top: 0 }, endless: { far: 0, most: 0, total: 0, runs: 0, code: null }, bank: null, owned: [], up: {}, buzz: true, quest: { day: null, n: [0, 0, 0], paid: [] } };
+  let save = { runs: 0, best: null, mute: false, gfx: 'auto', tier: null, bests: {}, friends: {}, learn: {}, wear: { shirt: 0, tray: 0 }, name: '', days: [], gold: false, seen: [], parols: {}, streak: { n: 0, last: -9, top: 0 }, endless: { far: 0, most: 0, total: 0, runs: 0, code: null }, bank: null, owned: [], up: {}, buzz: true, week: { n: 0, far: 0, code: null }, prize: 0, drill: false, quest: { day: null, n: [0, 0, 0], paid: [] } };
   const SAVE0 = JSON.parse(JSON.stringify(save));
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') save = { ...save, ...v }; } catch {}
   if (save.best && !save.bests.c0) save.bests.c0 = save.best; delete save.best; // the first version kept one best time
@@ -35,7 +36,7 @@
   // ---- three hidden parols in each new place open the gate there for good
   const found = () => save.parols[key] || [], opened = () => isPlace(seed) && found().filter(Boolean).length === 3;
   const streak = () => save.streak.last >= today() - 1 ? save.streak.n : 0;
-  let pic = 0, snap = null, doneAt = 0, placeNow = 'day', acts = 0, held0 = 0;
+  let toastUntil = 0, drilling = false, dr = null, pic = 0, snap = null, doneAt = 0, placeNow = 'day', acts = 0, held0 = 0;
   function course(n) { // -1 is endless mode, 0 is the fiesta course, 1001 and up the other places, anything else a daily seed
     seed = n; const d = n && DAYS.find(q => q[0] === n); if (n && !d && !isPlace(n) && n !== -1) { seed = 0; n = 0; } key = n === -1 ? 'e' : isPlace(n) ? 'c' + (n - 1000) : n ? (n === daySeed(today()) ? 'd' + today() : 's' + n) : 'c0';
     S.load(n === -1 ? LEVELS.endless((x, y, z) => s && s.W ? ENDLESS.ground(s, x, y, z) : 0) : LEVELS.of(n)); if (n === -1) s = ENDLESS.start(1); ART.load(); shared = []; rival = null;
@@ -44,23 +45,26 @@
   }
   function reset() {
     won = 0; pic = 0; snap = null;
-    if (endless()) { if (placeNow !== 'day') { placeNow = 'day'; ART.look('day'); AUDIO.place('day'); } s = ENDLESS.start((Math.random() * 4294967296) >>> 0, { ...save.up }); acts = 0; held0 = -1; } else { s = S.fresh(); s.open = opened(); }
+    if (endless()) { if (placeNow !== 'day') { placeNow = 'day'; ART.look('day'); AUDIO.place('day'); } s = ENDLESS.start((Math.random() * 4294967296) >>> 0, { ...save.up }, drilling); dr = drilling ? { i: 0, wait: 60, got: 0 } : null; if (dr) { s.chase = 0; s.near = 300; } $('hint').classList.remove('on'); toastUntil = 0; acts = 0; held0 = -1; } else { s = S.fresh(); s.open = opened(); }
     prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
   const PANELS = ['menu', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'quests', 'card', 'move'];
   function show(m) {
+    if (m === 'menu' && drilling) { drilling = false; if (s.t) reset(); } document.body.classList.toggle('drill', drilling);
     document.body.classList.remove('party');
     if (['menu', 'result', 'pause'].includes(m)) back = m; mode = m; for (const id of PANELS) $(id).hidden = id !== m; const run = m === 'play' || m === 'pause'; $('hud').hidden = !run; $('pad').hidden = m !== 'play'; $('hint').classList.remove('on');
     if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') board(); if (m === 'closet') { asked = ''; closet(); } if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0);
   }
-  function play() { AUDIO.start(); lift(); reset(); show('play'); if (seed === 0 && save.runs % 4 === 0) AUDIO.play('rooster'); }
+  const practice = () => { AUDIO.start(); if (!endless()) course(-1); drilling = true; lift(); reset(); show('play'); };
+  $('bDrill').onclick = practice; $('bSkip').onclick = () => { save.drill = true; store(); play(); };
+  function play() { if (endless() && !save.drill && !save.endless.runs) { practice(); return; } drilling = false; AUDIO.start(); lift(); reset(); show('play'); if (seed === 0 && save.runs % 4 === 0) AUDIO.play('rooster'); }
   const say = (id, t) => { $(id).textContent = t; };
   function row(ul, name, time, me) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = name; b.textContent = time; li.append(a, b); if (me) li.className = 'me'; ul.append(li); }
   const TABS = [['cMain', 0], ['cMarket', 1001], ['cTerrace', 1002], ['cNight', 1003]];
   function menu() {
     const ul = $('rivals'); ul.textContent = ''; say('bQuest', `Missions ${doneToday()}/3`); document.body.classList.toggle('endless', endless()); $('cEndless').setAttribute('aria-pressed', endless()); say('dn', endless() ? 'Slide' : 'Back');
-    if (endless()) { for (const [id] of TABS) $(id).setAttribute('aria-pressed', false); $('cDay').setAttribute('aria-pressed', false); say('cDay', 'Today'); const e = save.endless; row(ul, 'Your farthest', e.far ? e.far + ' m' : 'No run yet'); row(ul, 'Most pandesal in a run', e.most); row(ul, 'Pandesal to spend', n0(save.bank)); say('blurb', SLANG.say('endless')); return; }
+    if (endless()) { for (const [id] of TABS) $(id).setAttribute('aria-pressed', false); $('cDay').setAttribute('aria-pressed', false); say('cDay', 'Today'); const e = save.endless; row(ul, 'Your farthest', e.far ? n0(e.far) + ' m' : 'No run yet'); if (NET && leader) row(ul, `This week: ${leader.me ? 'you lead!' : leader.name + ' leads'}`, n0(-leader.t) + ' m', leader.me); row(ul, 'Most pandesal in a run', e.most); row(ul, 'Pandesal to spend', n0(save.bank)); say('blurb', SLANG.say('endless')); return; }
     const b = best(), r = rival || nextRival(); if (r) row(ul, rival ? `${rival.name} challenged you` : !isDay() && PRIZE[r.id] ? `Beat ${r.name} for ${PRIZE[r.id]}` : b ? `Next to beat: ${r.name}` : `First to beat: ${r.name}`, fmt(r.t), !!rival); row(ul, 'Your best', b ? fmt(b.t) : 'No run yet');
     const mt = medalTimes(seed, rivals[0] && rivals[0].t), got = medal(b && b.t, mt); if (mt && !isDay()) { if (got) row(ul, 'Medal', MEDAL[got]); } else if (mt) row(ul, got === 3 ? 'Medal' : got ? `${MEDAL[got]} medal. Next: ${MEDAL[got + 1]}` : 'Bronze medal', got === 3 ? 'Gold' : fmt(mt[got]));
     if (isPlace(seed)) row(ul, 'Hidden parols', opened() ? 'Shortcut open' : `${found().filter(Boolean).length} of 3`); if (isDay() && key[0] === 'd') row(ul, 'Daily streak', streak() === 1 ? '1 day' : `${streak()} days`);
@@ -68,7 +72,7 @@
     say('blurb', isDay() ? (key[0] === 's' ? 'An earlier daily course, from your challenge.' : 'The same new course for everyone, until midnight in the Philippines.') : b && r ? SLANG.tease(r, 'wait') : BLURB[seed]);
   }
   function fill(ul, max) { // fastest first, always keeping the player in sight
-    ul.textContent = ''; const b = endless() ? save.endless.far && { t: -save.endless.far } : best(), fmt = t => t < 0 ? n0(-t) + ' m' : sec(t), l = (endless() ? shared : others()).map(r => ({ n: r.name, t: r.t })); if (b) l.push({ n: save.name ? `${save.name} (you)` : 'You', t: b.t, me: 1 }); l.sort((x, y) => x.t - y.t); l.forEach((r, i) => { r.n = `${i + 1}. ${r.n}`; });
+    ul.textContent = ''; const b = endless() ? mineFar().far && { t: -mineFar().far } : best(), fmt = t => t < 0 ? n0(-t) + ' m' : sec(t), l = (endless() ? shared : others()).map(r => ({ n: r.name, t: r.t })); if (b) l.push({ n: save.name ? `${save.name} (you)` : 'You', t: b.t, me: 1 }); l.sort((x, y) => x.t - y.t); l.forEach((r, i) => { r.n = `${i + 1}. ${r.n}`; });
     const i = l.findIndex(r => r.me), from = i < max ? 0 : i - max + 1; l.slice(from, from + max).forEach(r => row(ul, r.n, fmt(r.t), r.me));
   }
 
@@ -120,27 +124,37 @@
   // on the game's own site the boards are open to everyone, and each run is checked here before it is shown
   const clean = n => { const t = Array.from(String(n).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, '').trim()).slice(0, 14).join(''), k = t.toLowerCase().replace(/[^a-z]/g, ''); return !t || /fuck|shit|cunt|nigg|fagg|rape|bitch|puta|tangina|gago|ulol|bobo|kantot|titi|puke|burat|pokpok|hindot/.test(k) ? 'Player' : t; };
   const far = new Map(), runFar = code => { if (!far.has(code)) { const r = ENDLESS.replay(code); far.set(code, r ? r.far : 0); } return far.get(code); };
+  let span = 'week', champ = null; const weekKey = () => 'w' + week(), bk = () => !endless() ? key : span === 'week' ? weekKey() : 'e';
+  const weekly = () => { const w = week(); if (save.week.n !== w) save.week = { n: w, far: 0, code: null }; return save.week; }, mineFar = () => span === 'week' ? weekly() : save.endless;
+  const rest = async () => { if (mode === 'play') await new Promise(r => { const t = setInterval(() => { if (mode !== 'play') { clearInterval(t); r(); } }, 400); }); await new Promise(r => setTimeout(r)); }; // checking runs never slows a run down
+  async function checked(k, rows) { const out = []; for (const v of rows) { await rest(); const me = v.id === NET.uid(), name = clean(v.name); if (/^[ew]/.test(k)) { const f = runFar(v.code); if (f && f === -v.t) out.push({ id: 'friend', name, t: -f, me }); } else if (k === key) { const r = me ? { t: v.t } : runOf(v.code); if (r && r.t === v.t) out.push({ ...r, name, id: 'friend', me }); } } return out; }
   async function netListen() {
-    if (key[0] === 's') return; const k = key; reach = 'wait'; let rows; try { rows = await NET.top(k); } catch { if (k === key) { reach = 'gone'; if (mode === 'board') note(); } return; }
-    const out = []; for (const v of rows) { if (k !== key) return; if (mode === 'play') await new Promise(r => { const t = setInterval(() => { if (mode !== 'play') { clearInterval(t); r(); } }, 400); }); await new Promise(r => setTimeout(r)); if (k !== key) return; if (v.id === NET.uid()) { canSave = true; continue; } const name = clean(v.name); if (k === 'e') { const f = runFar(v.code); if (f && f === -v.t) out.push({ id: 'friend', name, t: -f }); } else { const r = runOf(v.code); if (r && r.t === v.t) out.push({ ...r, name, id: 'friend' }); } }
-    shared = out; reach = 'ok'; if (mode === 'menu') menu(); if (mode === 'board') board();
+    const k = bk(); if (k[0] === 's') return; reach = 'wait'; shared = []; let rows; try { rows = await NET.top(k); } catch { if (k === bk()) { reach = 'gone'; if (mode === 'board') note(); } return; }
+    const l = await checked(k, rows); if (k !== bk()) return; if (l.some(q => q.me)) canSave = true; shared = l.filter(q => !q.me); leader = k[0] === 'w' ? l[0] : leader; reach = 'ok'; if (mode === 'menu') menu(); if (mode === 'board') board(); if (k[0] === 'w') lastWeek();
+  }
+  let leader = null;
+  async function lastWeek() { // who won, and the prize for the first three
+    const w = week() - 1; if (w < 1 || (champ && champ.w === w)) return; let l; try { l = await checked('w' + w, await NET.top('w' + w, 8)); } catch { return; } champ = { w, name: l[0] && (l[0].me ? 'You' : l[0].name), far: l[0] && -l[0].t };
+    const at = l.findIndex(q => q.me); if (at > -1 && at < 3 && save.prize !== w) { const p = [300, 200, 100][at]; save.prize = w; save.bank += p; store(); champ.won = `You finished number ${at + 1} last week: +${p} pandesal!`; AUDIO.play('unlock'); } if (mode === 'menu') menu(); if (mode === 'board') board();
   }
   const tried = {}; // opening a board also sends a best run that has not been sent yet
-  async function netPost() {
-    if (key[0] === 's' || !save.name) return; const k = key, e = save.endless, b = save.bests[k], code = k === 'e' ? e.code : mine(), t = k === 'e' ? -e.far : b && b.t; if (!code) return; const tag = [t, save.name].join(); if ((save.sent = save.sent || {})[k] === tag) { canSave = true; return; } if (tried.now === k + tag) return; tried.now = k + tag;
-    try { await NET.send(k, save.name, t, code); save.sent[k] = tag; store(); canSave = true; } catch (x) { canSave = x && x.status === 403 ? false : null; } tried.now = '';
-    if (mode === 'board' && k === key) board();
+  async function netPost(k = bk()) {
+    if (k[0] === 's' || !save.name) return; const e = k === 'e' ? save.endless : k[0] === 'w' ? weekly() : null, b = save.bests[k], code = e ? e.code : mine(), t = e ? -e.far : b && b.t; if (!code) return; const tag = [t, save.name].join(); if ((save.sent = save.sent || {})[k] === tag) { if (k === bk()) canSave = true; return; } if (tried.now === k + tag) return; tried.now = k + tag;
+    let ok; try { await NET.send(k, save.name, t, code); for (const q of Object.keys(save.sent)) if (/^[dw]/.test(q) && q !== k && Object.keys(save.sent).length > 12) delete save.sent[q]; save.sent[k] = tag; store(); ok = true; } catch (x) { ok = x && x.status === 403 ? false : null; } tried.now = ''; if (k !== bk()) return; canSave = ok;
+    if (mode === 'board') board();
   }
   async function submit(id, code, name) { // true if saved
     if (!db || !code || key[0] === 's') return false; const r = runOf(code); if (!r) return false;
     try { const ref = col(key).doc(id), old = await ref.get(), v = old.exists && old.data(), o = v && typeof v.code === 'string' ? runOf(v.code) : null; if (!o || r.t < o.t || o.name !== name) await ref.set({ name, t: r.t, code }); canSave = true; return true; } catch (e) { if (e && e.code === 'invalid_argument') canSave = false; return false; }
   }
   const mine = () => { const b = save.bests[key]; if (!b || !b.code) return null; const d = CODE.decode(b.code); return d ? CODE.encode(d.inputs, seed, save.name, d.open) : null; };
-  const post = async () => { if (NET) return netPost(); const c = mine(); if (save.name && c) { await submit(save.pid, c, save.name); note(); } };
+  const post = async () => { if (NET) { if (endless()) { await netPost(weekKey()); return netPost('e'); } return netPost(); } const c = mine(); if (save.name && c) { await submit(save.pid, c, save.name); note(); } };
   function note() {
-    const e = endless(), b = e ? save.endless.far ? save.endless : null : save.bests[key]; if (NET) { say('bnote', key[0] === 's' ? 'This is an earlier course, so its board is closed.' : reach === 'wait' ? 'Getting the board...' : reach === 'gone' ? 'The board can\'t be reached right now. Check your connection. These are the runs on this device.' : b && !b.code ? 'Your best is from before the open board. Beat it to add it.' : !save.name ? 'Add your name to join the board.' : canSave === false ? 'The board did not accept this run. It stays saved on this device.' : canSave && b ? 'You are on the board, lodi!' : 'Your best run joins the board by itself.'); return; }
+    const e = endless(), b = e ? mineFar().far ? mineFar() : null : save.bests[key]; if (NET) { say('bnote', key[0] === 's' ? 'This is an earlier course, so its board is closed.' : reach === 'wait' ? 'Getting the board...' : reach === 'gone' ? 'The board can\'t be reached right now. Check your connection. These are the runs on this device.' : b && !b.code ? 'Your best is from before the open board. Beat it to add it.' : !save.name ? 'Add your name to join the board.' : canSave === false ? e && span === 'week' ? 'The weekly contest did not take this run. It stays saved on this device.' : 'The board did not accept this run. It stays saved on this device.' : canSave && b ? 'You are on the board, lodi!' : 'Your best run joins the board by itself.'); return; }
     say('bnote', !db ? SITE ? 'The open board is coming soon. These are the times on this device.' : 'Sign in to Claude to see shared times. These are the times on this device.' : key[0] === 's' ? 'This is an earlier course, so its shared board is closed.' : reach === 'slow' || reach === 'gone' ? "The shared leaderboard can't be reached right now. These are the times on this device." : canSave === false ? "Your time is saved on this device. Only the game's owner can add times to the shared board: use Race a friend to send them your run." : b && !b.code ? 'Your best is from an older version. Beat it to share it.' : !save.name ? 'Add your name to put your time on the board.' : canSave ? 'Your time is on the shared board.' : 'Shared times appear here as they are added.'); }
-  function board() { if (NET && mode === 'board' && reach !== 'wait') { const w = reach; if (w === 'gone') netListen(); } if (NET && save.name && Date.now() - (tried[key] || 0) > 20000) { tried[key] = Date.now(); netPost(); } say('btitle', endless() ? 'Endless, farthest run' : isDay() ? (key[0] === 's' ? "Friend's course" : "Today's course") : TITLE[seed]); if (document.activeElement !== $('pname')) $('pname').value = save.name; fill($('blist'), 10); note(); }
+  for (const q of ['week', 'all']) $('sp-' + q).onclick = () => { span = q; canSave = null; netListen(); board(); };
+  function board() { $('spans').hidden = !(NET && endless()); for (const q of ['week', 'all']) $('sp-' + q).setAttribute('aria-pressed', span === q); const ch = NET && endless() && span === 'week' && champ; $('champ').hidden = !(ch && ch.name); if (ch && ch.name) say('champ', ch.won || `Last week's champion: ${ch.name}, ${n0(ch.far)} m`);
+    if (NET && mode === 'board' && reach !== 'wait') { const w = reach; if (w === 'gone') netListen(); } if (NET && save.name && Date.now() - (tried[bk()] || 0) > 20000) { tried[bk()] = Date.now(); netPost(); } say('btitle', endless() ? span === 'week' ? `Endless contest, week ${week()}. New board every Monday.` : 'Endless, farthest run of all time' : isDay() ? (key[0] === 's' ? "Friend's course" : "Today's course") : TITLE[seed]); if (document.activeElement !== $('pname')) $('pname').value = save.name; fill($('blist'), 10); note(); }
   $('pname').addEventListener('change', () => { const v = $('pname').value.trim(); save.name = NET && v ? clean(v) : Array.from(v).slice(0, 14).join(''); store(); if (mode === 'board') board(); post(); });
 
   // ---- moving saved progress to another phone or to the game's new address
@@ -169,11 +183,11 @@
   const fromLink = () => { if (/^#mp1-/.test(location.hash) && challenge(location.hash)) show('menu'); };
 
   let lastCard = null, talk = '';
-  function finishEndless() {
-    const e = save.endless, far = Math.floor(s.run), old = e.far; e.runs++; save.runs++; e.total += s.got; save.bank += s.got; bump('bread', s.got); bump('run', far); bump('total', far); e.most = Math.max(e.most, s.got); if (far > old) { const code = s.t < ENDLESS.LONG ? ENDLESS.encode(s.W.seed, s.up, keysRec) : ''; e.far = far; e.code = code.length < 19000 && code || null; } lastRun = null;
+  function finishEndless() { say('bAgain', 'Isa pa! (One more)');
+    const e = save.endless, far = Math.floor(s.run), old = e.far; e.runs++; save.runs++; e.total += s.got; save.bank += s.got; bump('bread', s.got); bump('run', far); bump('total', far); e.most = Math.max(e.most, s.got); const wk = weekly(), top = far > wk.far, text = s.t < ENDLESS.LONG ? ENDLESS.encode(s.W.seed, s.up, keysRec) : '', code = text.length < 19000 && text || null; if (top) { wk.far = far; wk.code = code; } if (far > old) { e.far = far; e.code = code; } lastRun = null;
     const dogs = s.why === 'dogs'; say('verdict', SLANG.say(far > old && old ? 'record' : dogs ? 'dogs' : 'crash')); $('verdict').dataset.medal = ''; say('rtime', far + ' m'); say('rline', (talk = SLANG.say(dogs ? 'dogsLine' : 'crashLine')) + (far > old ? (old ? ` That beats your old best by ${far - old} m.` : ' That is the distance to beat.') : ` Your best is ${old} m.`));
     const got = fresh(); for (const q of got) save.seen.push(q[0] + q[1]); store(); $('got').hidden = !got.length; if (got.length) { say('got', `Unlocked: ${got.map(q => q[2]).join(', ')}. Find it in the Shop.`); AUDIO.play('unlock'); }
-    $('tease').hidden = true; const ul = $('rboard'); ul.textContent = ''; row(ul, 'Pandesal this run', s.got, true); row(ul, 'Most pandesal in a run', e.most); if (won) row(ul, 'From missions', '+' + won); row(ul, 'Pandesal to spend', n0(save.bank)); lastCard = { big: far + ' m', title: $('verdict').textContent, line: talk, where: 'Endless', say: `${far} m` }; show('result'); if (far > old) post();
+    $('tease').hidden = true; const ul = $('rboard'); ul.textContent = ''; row(ul, 'Pandesal this run', s.got, true); row(ul, 'Most pandesal in a run', e.most); if (won) row(ul, 'From missions', '+' + won); row(ul, 'Pandesal to spend', n0(save.bank)); lastCard = { big: far + ' m', title: $('verdict').textContent, line: talk, where: 'Endless', say: `${far} m` }; show('result'); if (far > old || top) post();
   }
   function finish() {
     const old = best(), was = rival || nextRival(), pb = !old || s.t < old.t, code = keysRec.length <= CODE.MAX ? CODE.encode(keysRec, seed, save.name, s.open) : null; save.runs++; lastRun = code && { key, t: s.t, code };
@@ -255,8 +269,8 @@
   // ---- graphics level and full screen
   const GFX = ['auto', 'high', 'medium', 'low'], small = matchMedia('(pointer:coarse)').matches;
   const guess = () => typeof save.tier === 'number' ? save.tier : !small ? 3 : (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 3 ? 1 : 2;
-  function gfx() { if (!GFX.includes(save.gfx)) save.gfx = 'auto'; ART.quality(save.gfx === 'auto' ? guess() : { high: 3, medium: 2, low: 1 }[save.gfx], save.gfx === 'auto'); say('bGfx', 'Graphics: ' + save.gfx); }
-  ART.onTier(t => { save.tier = t; store(); });
+  function gfx() { if (!GFX.includes(save.gfx)) save.gfx = 'auto'; ART.quality(save.gfx === 'auto' ? guess() : { high: 3, medium: 2, low: 1 }[save.gfx], save.gfx === 'auto'); say('bGfx', 'Graphics: ' + save.gfx + (save.gfx === 'auto' ? ` (${['lowest', 'low', 'medium', 'high'][ART.tier()]})` : '')); }
+  ART.onTier(t => { save.tier = t; store(); say('bGfx', `Graphics: auto (${['lowest', 'low', 'medium', 'high'][t]})`); });
   $('bGfx').onclick = () => { save.gfx = GFX[(GFX.indexOf(save.gfx) + 1) % 4]; save.tier = null; store(); gfx(); };
   { const el = document.documentElement, can = document.fullscreenEnabled || document.webkitFullscreenEnabled, full = () => document.fullscreenElement || document.webkitFullscreenElement, name = () => { $('bFull').hidden = !can; say('bFull', full() ? 'Leave full screen' : 'Full screen'); };
     $('bFull').onclick = () => { try { const p = full() ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : (el.requestFullscreen || el.webkitRequestFullscreen).call(el); if (p && p.catch) p.catch(() => {}); } catch {} }; for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, name); name(); }
@@ -265,27 +279,43 @@
   const HOW = { run: { keys: 'Hold W or Up to run', touch: 'Touch the joystick to run, and slide it to steer', pad: 'Push the stick forward to run' }, jump: { keys: 'Space to jump', touch: 'Slide up to jump', pad: 'A to jump' }, dash: { keys: 'Shift or X to dash', touch: 'Tap twice to dash', pad: 'B or X to dash' },
     airdash: { keys: 'Big gap: jump, then dash in the air', touch: 'Big gap: slide up, then tap twice in the air' }, taho: { keys: 'Grab taho in the air and your dash comes back' }, spring: { keys: 'Land on the blue trapal to bounce up' }, wall: { keys: 'Jump at the wall and hold toward it to run along it. Then jump again', touch: 'Jump at the wall and steer into it to run along it. Then slide up again' }, slide: { keys: 'Slide down and jump at the end to keep the speed' } };
   Object.assign(HOW, { cart: { keys: 'Fruit carts roll across. Jump over them or time your run' }, wet: { keys: 'Wet floor! You slide, so turn early' }, mud: { keys: 'Mud slows you down. Stay on the dry path' }, kalabaw: { keys: 'Carabao crossing. Jump over it' }, lusis: { keys: 'Small sparks mean a big burst is coming. Wait, then go' }, gate: { keys: 'Find 3 hidden parols to open this gate. For now, go over the top' } });
-  let toastUntil = 0; const toast = (t, d = 2.6) => { $('hint').textContent = t; $('hint').classList.add('on'); toastUntil = T + d; };
+  const toast = (t, d = 2.6) => { $('hint').textContent = t; $('hint').classList.add('on'); toastUntil = T + d; };
   const ETIPS = [['e-jump', 34, 'Jump over it', 'Slide up to jump', 'Space or Up to jump'], ['e-slide', 0, 'Slide under it', 'Slide down to go under', 'Down or S to slide under'], ['e-lane', 0, 'Change lanes', 'Slide left or right to change lanes', 'Left or Right to change lanes']];
   const learned = k => { if ((save.learn[k] || 0) < 9) { save.learn[k] = (save.learn[k] || 0) + 1; if (save.learn[k] < 3) store(); } };
   const swipes = () => { if (save.swipe !== 3) { save.swipe = 3; save.learn = {}; store(); } }; // the touch moves changed, so teach them again once
   function lesson() { if (T < toastUntil && mode === 'play') return;
+    if (dr && endless()) { $('hint').classList.remove('on'); return; }
     if (endless()) { const o = mode === 'play' && !s.dead && s.W.obs.find(q => q.z > s.z && q.z - s.z < 30 && /low|bar|jeep/.test(q.k)), k = o && { low: 0, bar: 1, jeep: 2 }[o.k], q = o && ETIPS[k], el = $('hint'); if (q && s.z < 130 && (save.learn[q[0]] || 0) < 2) { el.textContent = document.body.classList.contains('touch') ? q[3] : device === 'pad' ? q[2] : q[4]; el.classList.add('on'); } else el.classList.remove('on'); return; }
      const h = S.level.hints.find(q => !(q[2] === 'gate' && s.open) && s.z >= q[0] && s.z < q[1] && (save.learn[q[2]] || 0) < 2), el = $('hint'); if (h && mode === 'play' && !s.dead && !s.done) { const w = HOW[h[2]]; el.textContent = document.body.classList.contains('touch') ? w.touch || w.keys : w[device] || w.keys; el.classList.add('on'); } else el.classList.remove('on'); }
 
   // ---- one tick
   const floor = () => { if (s.ride >= 0) return 'jeep'; for (const o of S.solids) if (s.z >= o.z0 && s.z <= o.z1 && s.x > o.x0 && s.x < o.x1 && Math.abs(S.topAt(o, s.z) - s.y) < .1) return /plank|ramp|crate|stall/.test(o.k) ? 'plank' : /road/.test(o.k) ? 'road' : /jeep|slide|shed/.test(o.k) ? 'jeep' : 'house'; return 'road'; };
   const quiet = () => T > toastUntil && s.z > 130;
+  // the practice run: one thing at a time, tried again until it works, and no dogs until the end
+  const DRILL = [['lane', 'Slide left or right to change lanes', 'Left or Right to change lanes', 'Left or right to change lanes'], ['over', 'Slide up to jump over', 'Space or Up to jump over', 'A to jump over'], ['under', 'Slide down to go under', 'Down or S to slide under', 'Down to slide under'], ['smash', 'Tap twice to dash and smash through', 'Shift or X to dash and smash through', 'B or X to dash and smash through'], ['dodge', 'Jeepney! Change lanes', 'Jeepney! Change lanes', 'Jeepney! Change lanes']];
+  function coach() {
+    const d = dr, W = s.W, q = DRILL[d.i], el = $('hint'); let ok = false; for (const v of s.ev || []) { const e = v.e || v; if (e === 'oops') d.bad = 1; if (q && e === q[0] && (e !== 'smash' || s.dsh)) ok = true; }
+    if (!q) { if (--d.wait === 150) { s.chase = 1; s.near = 0; AUDIO.play('bark'); toast(SLANG.say('drilldogs'), 2.6); } if (d.wait <= 0) finishDrill(); return; }
+    if (d.wait > 0) { d.wait--; return; }
+    if (!d.on) { d.on = 1; d.bad = 0; d.t = s.t; const put = (k, l, z) => ENDLESS.add(W, k, l, s.z + z); d.obs = q[0] === 'over' || q[0] === 'smash' ? [-1, 0, 1].map(l => put('low', l, 26)) : q[0] === 'under' ? [-1, 0, 1].map(l => put('bar', l, 26)) : q[0] === 'dodge' ? [put('jeep', s.lane, 34)] : []; }
+    el.textContent = document.body.classList.contains('touch') ? q[1] : device === 'pad' ? q[3] : q[2]; el.classList.add('on'); toastUntil = T + .2;
+    if (q[0] === 'dodge') ok = d.obs[0].past && !d.bad; const missed = !ok && d.obs.length && d.obs[0].z + d.obs[0].d < s.z - 1; if (!ok && !missed) return;
+    el.classList.remove('on'); d.on = 0; d.wait = 70; if (ok) { d.i++; d.got++; AUDIO.play('check'); toast(SLANG.say('drillok'), .9); if (d.i === DRILL.length) d.wait = 210; } else toast(SLANG.say('drillno'), 1);
+  }
+  function finishDrill() {
+    const first = !save.drill; save.drill = true; if (first) save.bank += 30; store(); say('verdict', SLANG.say('ready')); $('verdict').dataset.medal = ''; say('rtime', '5 of 5'); say('bAgain', 'Takbo!'); say('rline', 'You know every move. Next time the dogs are real, so how far can you go?'); $('tease').hidden = true; $('got').hidden = !first; if (first) say('got', '+30 pandesal for finishing the practice run'); $('rboard').textContent = ''; AUDIO.play('unlock'); show('result');
+  }
   // endless mode: a press is a change of lane, a jump, a slide or a dash
   function tickEndless() {
     let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; const hit = held0 < 0 ? 0 : v & ~held0; held0 = v; const A = ENDLESS.ACT; let a = acts; acts = 0; if (hit & S.L) a |= A.left; if (hit & S.RT) a |= A.right; if (hit & (S.J | S.F)) a |= A.jump; if (hit & S.B) a |= A.slide; if (hit & S.D) a |= A.dash; going = true;
     if (a) keysRec.push([s.t, a]); prev = { x: s.x, y: s.y, z: s.z }; ENDLESS.step(s, a);
     if (s.gr && !s.dead && !s.sl) { stride += s.vz / 60; if (stride > 2.6) { stride = 0; AUDIO.step(s.y > 2 ? 'jeep' : 'road'); } }
     for (const q of s.ev || []) { const e = q.e || q, o = q.o;
-      if (e === 'lane') { AUDIO.play('lane'); learned('e-lane'); if (quiet() && s.W.obs.some(o => { const d = ENDLESS.at(o, s) - s.z; return o.lane === s.from && /jeep|coming/.test(o.k) && d > 0 && d < 7; })) { toast(SLANG.say('close'), 1.2); bump('close'); } } else if (e === 'slide') { AUDIO.play('grab'); learned('e-slide'); } else if (e === 'event') { AUDIO.play(o.k); toast(SLANG.say(o.k), 2.4); bump('event'); } else if (e === 'under' || e === 'over' || e === 'roof') bump(e); else if (e === 'coin') { AUDIO.play('coin'); ART.burst('coin', s); } else if (e === 'trip') { AUDIO.play('chair'); AUDIO.play('bark'); if (!still) shake = .35; toast(SLANG.say('trip'), 1.8); buzz(70); } else if (e === 'smash') { AUDIO.play('crash'); ART.burst('smash', s, { z: s.z + 1 }); buzz(35); if (s.dsh || s.taho) bump('smash'); } else if (e === 'saved') { AUDIO.play('bounce'); ART.burst('saved', s); toast(SLANG.say('saved'), 1.8); buzz([40, 40, 40]); }
+      if (e === 'lane') { AUDIO.play('lane'); learned('e-lane'); if (quiet() && s.W.obs.some(o => { const d = ENDLESS.at(o, s) - s.z; return o.lane === s.from && /jeep|coming/.test(o.k) && d > 0 && d < 7; })) { toast(SLANG.say('close'), 1.2); bump('close'); } } else if (e === 'slide') { AUDIO.play('grab'); learned('e-slide'); } else if (e === 'oops') { AUDIO.play('chair'); buzz(50); if (!still) shake = .25; } else if (e === 'event') { AUDIO.play(o.k); toast(SLANG.say(o.k), 2.4); bump('event'); } else if (e === 'under' || e === 'over' || e === 'roof') bump(e); else if (e === 'coin') { AUDIO.play('coin'); ART.burst('coin', s); } else if (e === 'trip') { AUDIO.play('chair'); AUDIO.play('bark'); if (!still) shake = .35; toast(SLANG.say('trip'), 1.8); buzz(70); } else if (e === 'smash') { AUDIO.play('crash'); ART.burst('smash', s, { z: s.z + 1 }); buzz(35); if (s.dsh || s.taho) bump('smash'); } else if (e === 'saved') { AUDIO.play('bounce'); ART.burst('saved', s); toast(SLANG.say('saved'), 1.8); buzz([40, 40, 40]); }
       else if (e === 'gift') { AUDIO.play('taho'); ART.burst('taho', s); toast(SLANG.say(o.k)); bump('gift'); buzz(20); } else { AUDIO.play(e); ART.burst(e, s); if (e === 'jump') learned('e-jump'); if (e === 'dash') buzz(25); if (e === 'die') { AUDIO.play('bark'); buzz([120, 50, 160]); if (!still) shake = .5; endAt = T + 1.5; } } }
-    if (!s.dead) { const k = Math.floor(s.z / 500), far = save.endless.far; if (far > 150 && s.z > far && !near.past) { near.past = 1; toast(SLANG.say('past'), 2); AUDIO.play('unlock'); } else if (k > (near.far || 0)) { near.far = k; if (T > toastUntil) toast(SLANG.say('far', k * 500), 2); } }
-    if (s.t === 20) AUDIO.play('bark'); if (s.t % 15 === 0) { for (const o of s.W.obs) if (o.v && !o.horn && o.t0 !== undefined && ENDLESS.at(o, s) - s.z < 60) { o.horn = 1; AUDIO.play('horn'); } AUDIO.band(true, s.now === 'brownout' ? 0 : s.now === 'parada' ? 3 : Math.min(3, Math.floor(s.z / 350))); AUDIO.bed(s.now === 'ulan' ? 2.4 : 0, Math.max(0, Math.min(1, (s.vz - 12) / 16))); }
+    if (!s.dead && !dr) { const k = Math.floor(s.z / 500), far = save.endless.far; if (far > 150 && s.z > far && !near.past) { near.past = 1; toast(SLANG.say('past'), 2); AUDIO.play('unlock'); } else if (k > (near.far || 0)) { near.far = k; if (T > toastUntil) toast(SLANG.say('far', k * 500), 2); } }
+    if (dr) { coach(); if (mode !== 'play') return; }
+    if (s.t === 20 && !dr) AUDIO.play('bark'); if (s.t % 15 === 0) { for (const o of s.W.obs) if (o.v && !o.horn && o.t0 !== undefined && ENDLESS.at(o, s) - s.z < 60) { o.horn = 1; AUDIO.play('horn'); } AUDIO.band(true, s.now === 'brownout' ? 0 : s.now === 'parada' ? 3 : Math.min(3, Math.floor(s.z / 350))); AUDIO.bed(s.now === 'ulan' ? 2.4 : 0, Math.max(0, Math.min(1, (s.vz - 12) / 16))); }
     const p = ENDLESS.place(s.z); if (p !== placeNow) { placeNow = p; ART.look(p); AUDIO.place(p); }
   }
   function tick() {
@@ -325,7 +355,7 @@
     const al = frozen ? 1 : going && !s.done ? acc * 60 : 1; shake = shake > .02 ? shake * .86 : 0;
     ART.draw({ s, prev, al, dt: frozen ? 0 : dt, T, mode: scene, going, shake, still, found: found(), chase: endless(), heat: endless() ? 1 : Math.max(0, 1 - s.t / COLD) });
     if (pic === 1) { try { snap = document.createElement('canvas'); snap.width = Math.min(900, cv.width); snap.height = Math.round(snap.width * cv.height / cv.width); snap.getContext('2d').drawImage(cv, 0, 0, snap.width, snap.height); } catch { snap = null; } pic = 2; }
-    if (!$('hud').hidden) { const e = endless(); say('time', e ? Math.floor(s.run) + ' m' : fmt(s.t)); $('heat').firstChild.style.transform = `scaleX(${e ? 1 - s.dcd / s.cool : Math.max(0, 1 - s.t / COLD)})`; if (e) { say('haul', s.got + ' pandesal'); say('power', s.taho ? 'Taho ' + Math.ceil(s.taho / 60) : s.magnet ? 'Bilao ' + Math.ceil(s.magnet / 60) : s.payong ? 'Payong' : ''); } if (T > deltaUntil) $('delta').classList.remove('on'); }
+    if (!$('hud').hidden) { const e = endless(); say('time', dr && e ? 'Practice' : e ? Math.floor(s.run) + ' m' : fmt(s.t)); $('heat').firstChild.style.transform = `scaleX(${e ? 1 - s.dcd / s.cool : Math.max(0, 1 - s.t / COLD)})`; if (e) { say('haul', dr ? `Step ${Math.min(5, dr.i + 1)} of 5` : s.got + ' pandesal'); say('power', s.taho ? 'Taho ' + Math.ceil(s.taho / 60) : s.magnet ? 'Bilao ' + Math.ceil(s.magnet / 60) : s.payong ? 'Payong' : ''); } if (T > deltaUntil) $('delta').classList.remove('on'); }
     requestAnimationFrame(frame);
   }
   AUDIO.mute(save.mute); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); ART.onHit(k => AUDIO.play(k));

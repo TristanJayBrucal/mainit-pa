@@ -83,6 +83,8 @@ li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 0}#mlist span{white-space:normal;overflow:visible}#mlist i{grid-column:1/3;height:7px;border-radius:4px;background:var(--yel);min-width:4px}
 #cardpic{-webkit-touch-callout:default;pointer-events:auto;display:block;width:auto;max-width:100%;max-height:46vh;margin:8px auto;border-radius:10px;border:3px solid var(--ink)}
 #purse{font-weight:700}
+#spans{margin:8px 0}#spans [aria-pressed=true]{background:#fff6e0;color:var(--ink)}#champ{font-weight:700;color:var(--yel)}
+body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{display:none}
 #tease{font-style:italic;font-weight:700}
 #hint{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);width:max-content;max-width:min(440px,88vw);background:var(--ink);color:#fff;border-radius:14px;padding:9px 18px;font-size:20px;font-weight:700;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 @media(max-height:520px){#hint{top:28%}.opts{gap:0 12px}}
@@ -124,10 +126,11 @@ li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <main class="panel" id="pause" hidden><div class="sign one">
   <h2>Pahinga muna</h2><p>Hinga muna, boy. Your clock is stopped.</p>
   <button class="go" id="bResume">Keep running</button>
-  <div class="opts"><button class="alt" id="bRestart2">Restart</button><button class="alt" data-go="settings">Settings</button><button class="alt" data-go="menu">Menu</button></div>
+  <div class="opts"><button class="alt" id="bRestart2">Restart</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bSkip">Skip the practice</button><button class="alt" data-go="menu">Menu</button></div>
 </div></main>
 <main class="panel" id="board" hidden><div class="sign one">
   <h2>Leaderboard</h2><p id="btitle"></p>
+  <div class="two" id="spans" hidden><button class="set" id="sp-week" aria-pressed="true">This week</button><button class="set" id="sp-all" aria-pressed="false">All time</button></div><p id="champ" hidden></p>
   <ul id="blist"></ul>
   <label for="pname">Your name</label><input id="pname" maxlength="14" autocomplete="nickname" placeholder="Up to 14 letters">
   <p class="keys" id="bnote" role="status"></p><p class="keys">Everyone who opens this game can see names and times on the shared board.</p>
@@ -165,7 +168,7 @@ li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 <main class="panel" id="settings" hidden><div class="sign one">
   <h2>Settings</h2>
   <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bFull" hidden>Full screen</button></div>
-  <button class="alt" data-go="move">Move my progress</button>
+  <div class="opts"><button class="alt" id="bDrill">Practice run</button><button class="alt" data-go="move">Move my progress</button></div>
   <p class="keys" id="howInstall">To install the game, open your browser menu and choose "Add to Home screen" or "Install app".</p>
   <h3>How to play</h3>
   <p class="keys" id="desk">W or Up runs, A/D or Left/Right steers, Space jumps, Shift or X dashes, R restarts. In the air, hold into a wall to run along it, then jump off. Game controllers work too. The clock starts when you move.</p>

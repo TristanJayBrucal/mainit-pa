@@ -147,15 +147,16 @@ const ART = (() => {
   function setLook(force) { // light, sky and water for the place
     TH = PLACES.LOOKS[force || S.level.theme] || PLACES.LOOKS.day; C.splice(0, 6, ...TH.walls); kit = { S, C, FLAG, Batch, BOX, BALL, LOW, CYL, CONE, SMOOTH, mat0, rnd, slab, sign, label, windAt, feet, shine, jeep, npc, post, bunting, dog, inPlace, level: () => {} };
     const c = sky0.ctx, g = c.createLinearGradient(0, 0, 0, 256); [0, .28, .46, .6, 1].forEach((q, i) => g.addColorStop(q, TH.sky[i])); c.fillStyle = g; c.fillRect(0, 0, 4, 256); scene.background.needsUpdate = true;
-    scene.fog.color.set(TH.fog[0]); scene.fog.near = TH.fog[1]; scene.fog.far = TH.fog[2]; hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2]; sun.color.set(TH.sun[0]); sun.intensity = TH.sun[1]; FX.tide(TH.water);
+    scene.fog.color.set(TH.fog[0]); fogged(); hemi.color.set(TH.hemi[0]); hemi.groundColor.set(TH.hemi[1]); hemi.intensity = TH.hemi[2]; sun.color.set(TH.sun[0]); sun.intensity = TH.sun[1]; FX.tide(TH.water);
     sky0.halo.color.set(TH.disc[0]); sky0.disc.color.set(TH.disc[1]).multiplyScalar(1.5); for (const m of sky0.clouds) m.color.set(TH.cloud); sky0.peak.visible = sky0.smoke.visible = !!TH.peak; if (TH.peak) sky0.peak.material.color.set(TH.peak); sky0.hills.visible = !TH.peak; sky0.stars.visible = !!TH.stars; boom.forEach(b => { b.g.visible = false; b.l = 0; });
   }
   const dimmed = new THREE.Color(), shade = { r: 0, d: 0 }; // rain and brownout
   function mood(rain, dark, dt) {
     const k = Math.min(1, dt * 2.5), q = shade; if (!rain && !dark && q.r < .004 && q.d < .004) { if (q.r || q.d) { q.r = q.d = 0; } else return; } q.r += (rain - q.r) * k; q.d += (dark - q.d) * k;
-    hemi.intensity = TH.hemi[2] * (1 - .8 * q.d - .25 * q.r); sun.intensity = TH.sun[1] * (1 - .96 * q.d - .6 * q.r); const f = scene.fog; f.color.set(TH.fog[0]).lerp(dimmed.set('#8795a3'), q.r * .7).lerp(dimmed.set('#0d0b1e'), q.d * .96); f.near = TH.fog[1] + (14 - TH.fog[1]) * Math.max(q.d, q.r * .6); f.far = TH.fog[2] + (72 - TH.fog[2]) * Math.max(q.d, q.r * .55);
+    hemi.intensity = TH.hemi[2] * (1 - .8 * q.d - .25 * q.r); sun.intensity = TH.sun[1] * (1 - .96 * q.d - .6 * q.r); const f = scene.fog; f.color.set(TH.fog[0]).lerp(dimmed.set('#8795a3'), q.r * .7).lerp(dimmed.set('#0d0b1e'), q.d * .96); fogged(); f.near += (14 - f.near) * Math.max(q.d, q.r * .6); f.far += (72 - f.far) * Math.max(q.d, q.r * .55);
     scene.backgroundIntensity = 1 - .9 * q.d - .35 * q.r; sky0.halo.visible = sky0.disc.visible = q.d + q.r < .4; for (const m of sky0.clouds) m.color.set(TH.cloud).multiplyScalar(1 - .88 * q.d - .4 * q.r); if (TH.peak) sky0.peak.material.color.set(TH.peak).multiplyScalar(1 - .88 * q.d - .35 * q.r);
   }
+  const fogged = () => { scene.fog.far = TH.fog[2] * (tier > 1 ? 1 : tier ? .8 : .62); scene.fog.near = TH.fog[1] * (tier > 1 ? 1 : .7); };
   function load() { // clear the last course and build the one SIM holds
     if (course) { scene.remove(course); course.traverse(o => { if (o.geometry && o.geometry.userData.own) o.geometry.dispose(); }); }
     course = new THREE.Group(); scene.add(course); setLook(); for (const a of [gates, trapsG, parols, jeeps, tarps, cups, flags, dogs, planks, bobs, rings, spill, feet]) a.length = 0; wind.clear(); FX.clear(); tum = null; build(); FX.foam(feet, S.level.endless ? 60 : S.FINISH + 60); water.visible = lola.visible = !S.level.endless;
@@ -164,8 +165,15 @@ const ART = (() => {
   function splash(x, z, k = 1) { ring(x, z, 2.2 * k); ring(x, z, 1.2 * k); if (look && look.still) return; let n = Math.round(22 * k); for (let i = 0; i < 90 && n; i++) if (sparks[i].l <= 0) { n--; const a = Math.random() * 6.3, v = 1 + Math.random() * 2.4 * k; Object.assign(sparks[i], { l: 1.1, x, y: -.4, z, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: 3 + Math.random() * 5 * k, r: .05 + Math.random() * .1 }); parts.setColorAt(i, new THREE.Color(i % 3 ? '#d8fff4' : '#5cc0b8')); } parts.instanceColor.needsUpdate = true; }
 
   // graphics levels: 3 everything, 2 no glow, 1 no shadows or surface detail, 0 also fewer pixels
+  // Automatic graphics: when the game lags it steps down a level at a time. If stepping down does not help (a phone saving battery runs everything at 30), it goes back up.
+  let sum = 0, lag = 0, was = null, quiet = 0;
+  function watch(dt) {
+    if (quiet > 0) { quiet--; return; } sum += dt; if (dt > .024) lag++; if (++frames < 50) return; const avg = sum / frames, bad = lag > 22 && avg > .0215; sum = lag = frames = 0;
+    if (was && avg > was.avg * .87 && was.tier - tier >= 2) { const t = was.tier; was = { done: 1 }; quality(t, true); onTier(tier); return; } if (was && was.done) return;
+    if (bad && tier > 0) { was = was || { tier, avg }; quality(tier - 1, true); quiet = 25; onTier(tier); }
+  }
   function quality(n, isAuto) {
-    tier = Math.max(0, Math.min(3, n)); auto = !!isAuto; frames = 0; slow = .016; FX.glow(tier === 3); FX.fine.value = tier > 1 ? 1 : 0;
+    tier = Math.max(0, Math.min(3, n)); auto = !!isAuto; frames = sum = lag = 0; quiet = Math.max(quiet, 12); CHASE.reach(tier > 1 ? 6 : tier ? 5 : 4); fogged(); FX.glow(tier === 3); FX.fine.value = tier > 1 ? 1 : 0;
     const sh = tier > 1, px = tier === 3 ? 2048 : 1024; R.shadowMap.enabled = sh; sun.castShadow = sh; if (sun.shadow.mapSize.x !== px) { sun.shadow.mapSize.set(px, px); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     const d = devicePixelRatio || 1; R.setPixelRatio(tier === 3 ? Math.min(d, 1.75) : tier === 2 ? Math.min(d, 1.5) : tier === 1 ? Math.min(d, 1.15) : Math.min(d, 1) * .75); size();
   }
@@ -252,7 +260,7 @@ const ART = (() => {
     cam.updateProjectionMatrix(); sky.position.set(cam.position.x * .9, 0, cam.position.z); sky.visible = true;
     const cz = menu ? -8 : z + 9; sun.target.position.set(0, y, -cz); sun.position.set(14, y + 26, -cz + (menu ? -16 : 12)); 
     FX.render(R, scene, cam, o.still || menu ? 0 : Math.max(0, Math.min(1, (s.vz - 13) / 14)));
-    if (!menu && dt) { slow = slow * .97 + dt * .03; if (++frames > 70 && slow > .024 && auto && tier > 0) { quality(tier - 1, true); onTier(tier); } } // ease off on slow phones
+    if (!menu && dt && auto) watch(dt);
   }
   return { init, load, dress, look: setLook, quality, tier: () => tier, onTier: f => { onTier = f; }, draw, ghosts, burst, onHit: f => { hitSound = f; }, info: () => R.info.render };
 })();

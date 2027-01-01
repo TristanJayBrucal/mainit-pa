@@ -1,7 +1,7 @@
 // What endless mode looks like: streets in reusable 40-metre pieces, things in the way, pandesal, and the dogs. Drawing only.
 const CHASE = (() => {
-  const E = ENDLESS, N = 40, AHEAD = 6, NAMES = { day: 'Barangay', palengke: 'Palengke', terrace: 'Palayan', night: 'Gabi ng pista' };
-  let rain, conf, big, root, pieces, pools, buns, gifts, dogs, tun, used, T0 = null;
+  const E = ENDLESS, N = 40, NAMES = { day: 'Barangay', palengke: 'Palengke', terrace: 'Palayan', night: 'Gabi ng pista' };
+  let AHEAD = 6, rain, conf, big, root, pieces, pools, buns, gifts, dogs, tun, used, T0 = null;
   function street(t, theme, v) { // one piece, built around z = 0
     return t.inPlace(theme, (g, shape, at) => { const b = at(0); t.level({ solids: [], theme }); shape({ k: 'road', x0: -7, x1: 7, z0: 0, z1: N, top: 0, bot: -1 }, v, at); for (const [x0, x1] of [[-16, -7], [7, 16]]) shape({ k: 'block', x0, x1, z0: 0, z1: N, top: 14, bot: -1 }, v * 3 + (x0 < 0 ? 1 : 2), at);
       for (const z of [8, 28]) { t.bunting(b, -7, 7, 8.6, z, 14, 1.2, v % 2 ? 3 : -3); if (theme === 'night') for (let q = 0; q <= 14; q++) b.add(t.LOW, '#ffe9a1', -7 + q, 9.6 - 3.6 * (q / 14) * (1 - q / 14), z + 5, 0, 0, 0, .1, .13, .1); } t.post(b, 6.85, 20);
@@ -49,5 +49,5 @@ const CHASE = (() => {
     const wet = !menu && s.now === 'ulan', fest = !menu && (E.event(s.W, s.z + 14) === 'parada' || s.now === 'parada'); rain.visible = wet && !still; if (wet) { rain.position.set(s.x * .6, -(T * 20 % 12), -s.z - 2); } conf.visible = fest && !still; if (fest) conf.position.set(Math.sin(T) * .6, -(T * 2.4 % 12), -s.z - 4);
     { const a = Math.floor((s.z - 8) / 9); big.forEach((g, i) => { const k = a + ((i - a) % 8 + 8) % 8, z = k * 9 + 4; g.visible = !menu && E.event(s.W, z) === 'parada'; if (g.visible) { g.position.set((k % 2 ? 1 : -1) * 5.75, still ? 0 : Math.abs(Math.sin(T * 4 + k)) * .25, -z); g.rotation.set(0, (k % 2 ? -1 : 1) * -.55 + Math.sin(T * 2 + k) * .25 + Math.PI, still ? 0 : Math.sin(T * 4 + k) * .07); } }); }
     dogs.forEach((g, i) => { const c = s.near / 60, back = s.dead ? [1.6, 2.6, 2.3][i] : s.t < 130 && !s.chase ? 2.6 + s.t / 60 * 2.4 : s.chase ? 1.9 + Math.max(0, c - 3.6) * 5 : 99; g.visible = back < 9 && !menu; if (!g.visible) return; const X = s.dead ? s.x + [-1.5, 2, 1.1][i] : s.x * .9 + (i - 1) * 1.15, Z = s.z - back - (i === 1 ? .5 : 0); g.position.x += (X - g.position.x) * Math.min(1, dt * 8); g.position.z = -Z; g.position.y = still ? 0 : Math.abs(Math.sin(T * 13 + i * 2)) * .22; g.rotation.x = still ? 0 : Math.sin(T * 13 + i * 2) * .12; }); }
-  return { build, draw };
+  return { build, draw, reach: n => { AHEAD = n; } };
 })();

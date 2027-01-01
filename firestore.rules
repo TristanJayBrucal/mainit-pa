@@ -12,13 +12,15 @@ service cloud.firestore {
       allow delete: if mine(player);
     }
     function mine(player) { return request.auth != null && request.auth.uid == player; }
+    // contest weeks start on Monday, Philippine time; only the current week takes new runs
+    function week() { return int((int((request.time.toMillis() + 28800000) / 86400000) - 20815) / 7) + 1; }
     function good(board, d) {
       return d.keys().hasOnly(['name', 't', 'code', 'at']) && d.keys().hasAll(['name', 't', 'code', 'at'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 28
         && d.t is int && d.at == request.time
         && d.code is string && d.code.size() < 20000
-        && ((board.matches('^(c[0-3]|d[0-9]{1,5})$') && d.t >= 600 && d.t <= 14400 && d.code.matches('^mp1-[0-9A-Za-z-]+$'))
-          || (board == 'e' && d.t < 0 && d.t > -30000 && d.code.matches('^me1-[0-9A-Za-z-]+$')));
+        && ((board.matches('^(c[0-9]{1,2}|d[0-9]{1,5})$') && d.t >= 600 && d.t <= 14400 && d.code.matches('^mp[0-9]-[0-9A-Za-z-]+$'))
+          || ((board == 'e' || board == 'w' + string(week())) && d.t < 0 && d.t > -30000 && d.code.matches('^me[0-9]-[0-9A-Za-z-]+$')));
     }
   }
 }

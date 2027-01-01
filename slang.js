@@ -21,6 +21,7 @@ const SLANG = (() => {
     ulan: ['Ulan, boy! The road is slippery', 'Basa ang daan! The road is slippery'], brownout: ['Ay, brownout! Pandesal counts double', 'Brownout na naman! Pandesal counts double'], parada: ['Parada! Libreng pandesal, boy!', 'Fiesta na! Pandesal everywhere!'],
     lolahot: ['Lola: “Ay, mainit pa! Ang galing mo, apo!”', 'Lola: “Salamat, apo! Ang bango!”'], lolawarm: ['Lola: “Pwede na \'to, apo. Kain tayo!”', 'Lola: “Salamat, apo! Magkape muna tayo.”'], lolacold: ['Lola: “Malamig na, apo, pero love pa rin kita!”', 'Lola: “Saan ka galing, apo? Painit natin!”'],
     mission: ['Ayos! Mission done: +{n} pandesal', 'Lodi! Mission done: +{n} pandesal'], poor: ['Kulang pa, boy!', 'Ipon muna, boy!'], bought: ['Sulit, boy!', 'Angas!', 'Bagay sa \'yo, lodi!'],
+    drillok: ['Swabe!', 'Ayos!', 'Galing!', 'Lupet!'], drillno: ['Oops! Isa pa.', 'Konti na lang, isa pa.'], drilldogs: ['Ayan na ang mga aso! Ready ka na!'], ready: ['Ready ka na, boy!'],
     endless: ['Hanggang saan ka aabot, boy? The street dogs want your pandesal, and the road keeps getting faster.', 'Takbo na, lodi! The street dogs want your pandesal, and the road keeps getting faster.']
   };
   // who: [waiting for you to race, going past you, when you go past, when they win, when you win]

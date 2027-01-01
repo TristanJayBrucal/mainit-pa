@@ -6,7 +6,7 @@ const ENDLESS = (() => {
   const KINDS = { low: { h: 1.1, d: 1.2, w: 2.6 }, bar: { h: 1.15, d: .6, w: 2.9 }, jeep: { h: 2.6, d: 8, w: 2.7 }, ramp: { h: 2.6, d: 5.5, w: 2.5 }, coming: { h: 2.6, d: 7.4, w: 2.7 } };
   const LUCK = ['ulan', 'brownout', 'parada']; // surprise events: wet road, lights out, fiesta parade. At most one in each place, never in the first
   const roll = (W, k) => { const a = Math.imul(W.seed ^ Math.imul(k, 0x9E3779B1), 0x85EBCA6B) >>> 0, turn = W.seed % 3; return k < 1 || (k > 1 && a % 100 < 22) ? '' : LUCK[(turn + (k - 1) * (W.seed & 8 ? 2 : 1)) % 3]; };
-  const event = (W, z) => { const k = Math.floor(z / STAGE), q = z - k * STAGE; return q > 90 && q < 330 ? roll(W, k) : ''; };
+  const event = (W, z) => { if (W.drill) return ''; const k = Math.floor(z / STAGE), q = z - k * STAGE; return q > 90 && q < 330 ? roll(W, k) : ''; };
   function world(seed) {
     let q = seed >>> 0; const rnd = () => { q = (q + 0x6D2B79F5) >>> 0; let t = q; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     return { rnd, seed: seed >>> 0, z: 34, row: 0, id: 0, obs: [], coins: [], gifts: [], gift: 190, lane: 0 };
@@ -14,7 +14,8 @@ const ENDLESS = (() => {
   const add = (W, k, lane, z, more) => { const o = { id: W.id++, k, lane, x: lane * LANE, z, ...KINDS[k], look: Math.floor(W.rnd() * 6), ...more }; W.obs.push(o); return o; };
   const coins = (W, lane, z, n, y = .9, hop = 0) => { for (let i = 0; i < n; i++) { const a = n > 1 ? i / (n - 1) : .5; W.coins.push({ id: W.id++, x: lane * LANE, y: y + hop * 4 * a * (1 - a), z: z + i * 1.7 }); } };
   const tunnel = z => { const k = (z + TUNNEL) % STAGE; return z > 100 && k < TUNNEL; }, place = z => PLACES[Math.floor((z + TUNNEL / 2) / STAGE) % 4];
-  function row(W) { // one stretch of road. At least one lane can always be passed, and there is always time to reach it
+  function row(W) { // // one stretch of road. At least one lane can always be passed, and there is always time to reach it
+    if (W.drill) { W.z += 400; return; } // the practice run puts its own things on the road
     const { rnd } = W, z = W.z, v = pace(z), gap = v * (.95 + .35 * Math.exp(-z / 900)) + 3, n = W.row++, pick = l => l[Math.floor(rnd() * l.length)], lanes = [-1, 0, 1]; for (let i = 2; i; i--) { const j = Math.floor(rnd() * (i + 1)), q = lanes[i]; lanes[i] = lanes[j]; lanes[j] = q; } let len = 2;
     if (Math.floor((z + TUNNEL + 14) / STAGE) > Math.floor((z - 70) / STAGE) && (z + TUNNEL + 14) % STAGE < TUNNEL + 84 && z > 100) { const a = Math.floor((z + TUNNEL + 14) / STAGE) * STAGE - TUNNEL; if (z < a + TUNNEL + 12) { for (const l of [-1, 1]) coins(W, l, a + 8, 12); W.z = a + TUNNEL + 14; return; } } // nothing stands in a tunnel
     if (n === 0) for (const l of [-1, 0, 1]) add(W, 'low', l, z); else if (n === 1) for (const l of [-1, 0, 1]) add(W, 'bar', l, z); else if (n === 2) { add(W, 'jeep', 0, z); coins(W, pick([-1, 1]), z - 2, 7); len = 8; }
@@ -30,7 +31,7 @@ const ENDLESS = (() => {
     if (z > W.gift) { W.gift = z + 260 + rnd() * 160; W.gifts.push({ id: W.id++, k: pick(['payong', 'magnet', 'taho']), x: lanes[2] * LANE, y: 1.1, z: z + len + gap * .5 }); }
     W.z = z + len + gap;
   }
-  function start(seed, up = {}) { const W = world(seed), s = { W, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lane: 0, from: 0, gr: true, sl: 0, buf: 0, dsh: 0, dcd: 0, dead: 0, done: false, slow: 0, near: 300, got: 0, payong: 0, magnet: 0, taho: 0, safe: 0, run: 0, up, cool: 480 - 60 * (up.dash || 0), now: '', high: 0, gone: new Set(), ev: null, ride: -1, wall: 0, m: 0, cp: 0, why: '' }; while (W.z < 260) row(W); return s; }
+  function start(seed, up = {}, drill = false) { const W = world(seed); W.drill = drill; const s = { W, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lane: 0, from: 0, gr: true, sl: 0, buf: 0, dsh: 0, dcd: 0, dead: 0, done: false, slow: 0, near: 300, got: 0, payong: 0, magnet: 0, taho: 0, safe: 0, run: 0, up, cool: 480 - 60 * (up.dash || 0), now: '', high: 0, gone: new Set(), ev: null, ride: -1, wall: 0, m: 0, cp: 0, why: '' }; while (W.z < 260) row(W); return s; }
   const at = (o, s) => o.v ? o.z - o.v * Math.max(0, (s.t - (o.t0 === undefined ? s.t : o.t0)) * DT) : o.z;
   const topOf = (o, z, z0) => o.k === 'ramp' ? o.h * Math.max(0, Math.min(1, (z - z0) / o.d)) : o.h;
   function ground(s, x, y, z) { let h = 0; for (const o of s.W.obs) { if (o.k === 'low' || o.k === 'bar' || o.z > z + 60) continue; const a = at(o, s); if (z > a - .2 && z < a + o.d + .2 && Math.abs(x - o.x) < o.w / 2 + .2) { const q = topOf(o, z, a); if (q <= y + .5) h = Math.max(h, q); } } return h; }
@@ -47,8 +48,8 @@ const ENDLESS = (() => {
     const now = event(W, s.z); if (now !== s.now) { s.now = now; if (now) ev('event', { k: now }); } const side = now === 'ulan' ? 14 : 19, to = s.lane * LANE, dx = Math.max(-side * DT, Math.min(side * DT, to - s.x)), x0 = s.x; s.x += dx; s.vx = dx / DT * .45; const z0 = s.z; s.z += s.vz * DT;
     if (s.buf && s.gr) { s.vy = 11.6; s.gr = false; s.buf = 0; s.sl = 0; ev('jump'); }
     const g0 = ground(s, s.x, s.y, s.z); if (!s.gr) s.vy -= 31 * DT; else if (g0 < s.y - .25) { s.gr = false; s.vy = 0; } else s.y = g0; if (!s.gr) { s.y += s.vy * DT; if (s.vy <= 0 && s.y <= g0) { s.y = g0; s.vy = 0; s.gr = true; ev('land'); } }
-    const H = s.sl ? .85 : 1.7, strong = s.dsh || s.taho; const trip = o => { if (s.safe) return; if (s.near < 300 && s.near >= 0 && s.chase) { end('dogs'); return; } s.chase = 1; s.near = 0; s.slow = 50; s.safe = 40; ev('trip', o); };
-    const end = why => { if (s.payong) { s.payong = 0; s.safe = 90; s.near = 300; s.chase = 0; ev('saved'); return false; } s.dead = 1; s.why = why; ev('die'); return true; };
+    const H = s.sl ? .85 : 1.7, strong = s.dsh || s.taho; const trip = o => { if (s.safe) return; if (W.drill) { s.safe = 30; s.slow = 20; ev('oops', o); return; } if (s.near < 300 && s.near >= 0 && s.chase) { end('dogs'); return; } s.chase = 1; s.near = 0; s.slow = 50; s.safe = 40; ev('trip', o); };
+    const end = why => { if (W.drill) { s.safe = 60; ev('oops'); return false; } if (s.payong) { s.payong = 0; s.safe = 90; s.near = 300; s.chase = 0; ev('saved'); return false; } s.dead = 1; s.why = why; ev('die'); return true; };
     if (s.gr && s.y > 2.5) { if (!s.high) { s.high = 1; ev('roof'); } } else if (s.y < 1) s.high = 0;
     if (s.near >= 300) s.chase = 0;
     for (const o of W.obs) { if (o.v && o.t0 === undefined && o.z - s.z < 105) o.t0 = s.t; const a = at(o, s); if (!o.past && a + o.d < s.z - R) { o.past = 1; if (o.lane === s.lane && !s.gone.has(o.id)) { if (o.k === 'bar' && s.y < 1) ev('under'); else if (o.k === 'low') ev('over'); } } if (a > s.z + 3 || a + o.d < s.z - 3 || s.gone.has(o.id)) continue;
@@ -74,6 +75,6 @@ const ENDLESS = (() => {
     return { seed: parseInt(m[1], 36) >>> 0, up: { magnet: +m[2][0], taho: +m[2][1], dash: +m[2][2] }, acts };
   }
   function replay(code) { const d = decode(code); if (!d) return null; const s = start(d.seed, d.up); let i = 0; while (!s.dead && s.t < LONG) { const hit = d.acts[i] && d.acts[i][0] === s.t ? d.acts[i++][1] : 0; step(s, hit); } return s.dead ? { far: Math.floor(s.run), got: s.got } : null; }
-  return { encode, decode, replay, LONG, event, start, step, at, ground, pace, place, tunnel, LANE, STAGE, TUNNEL, ACT, PLACES };
+  return { add, encode, decode, replay, LONG, event, start, step, at, ground, pace, place, tunnel, LANE, STAGE, TUNNEL, ACT, PLACES };
 })();
 if (typeof module !== 'undefined') module.exports = ENDLESS;
