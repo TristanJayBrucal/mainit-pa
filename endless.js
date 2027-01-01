@@ -6,7 +6,7 @@ const ENDLESS = (() => {
   const KINDS = { low: { h: 1.1, d: 1.2, w: 2.6 }, bar: { h: 1.15, d: .6, w: 2.9 }, jeep: { h: 2.6, d: 8, w: 2.7 }, ramp: { h: 2.6, d: 5.5, w: 2.5 }, coming: { h: 2.6, d: 7.4, w: 2.7 } };
   const LUCK = ['ulan', 'brownout', 'parada']; // surprise events: wet road, lights out, fiesta parade. At most one in each place, never in the first
   const roll = (W, k) => { const a = Math.imul(W.seed ^ Math.imul(k, 0x9E3779B1), 0x85EBCA6B) >>> 0, turn = W.seed % 3; return k < 1 || (k > 1 && a % 100 < 22) ? '' : LUCK[(turn + (k - 1) * (W.seed & 8 ? 2 : 1)) % 3]; };
-  const event = (W, z) => { if (W.drill) return ''; const k = Math.floor(z / STAGE), q = z - k * STAGE; return q > 90 && q < 330 ? roll(W, k) : ''; };
+  const event = (W, z) => { if (W.drill) return ''; const k = Math.floor(z / STAGE), q = z - k * STAGE; const e = q > 90 && q < 330 ? roll(W, k) : ''; if (!e || !W.route) return e; const P = LANES.at(W.route[k % W.route.length]), M = P.move || {}; return P.rows && (e === 'parada' || M.swim || M.dark) ? '' : e; }; // no parade on a road with its own rule, and no rain under water
   function world(seed) {
     let q = seed >>> 0; const rnd = () => { q = (q + 0x6D2B79F5) >>> 0; let t = q; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     return { rnd, seed: seed >>> 0, z: 34, row: 0, id: 0, obs: [], coins: [], gifts: [], gift: 190, lane: 0 };
@@ -17,7 +17,8 @@ const ENDLESS = (() => {
   function row(W) { // // one stretch of road. At least one lane can always be passed, and there is always time to reach it
     if (W.drill) { W.z += 400; return; } // the practice run puts its own things on the road
     const { rnd } = W, z = W.z, v = pace(z), gap = v * (.95 + .35 * Math.exp(-z / 900)) + 3, n = W.row++, pick = l => l[Math.floor(rnd() * l.length)], lanes = [-1, 0, 1]; for (let i = 2; i; i--) { const j = Math.floor(rnd() * (i + 1)), q = lanes[i]; lanes[i] = lanes[j]; lanes[j] = q; } let len = 2;
-    if (Math.floor((z + TUNNEL + 14) / STAGE) > Math.floor((z - 70) / STAGE) && (z + TUNNEL + 14) % STAGE < TUNNEL + 84 && z > 100) { const a = Math.floor((z + TUNNEL + 14) / STAGE) * STAGE - TUNNEL; if (z < a + TUNNEL + 12) { for (const l of [-1, 1]) coins(W, l, a + 8, 12); W.z = a + TUNNEL + 14; return; } } // nothing stands in a tunnel
+    if (Math.floor((z + TUNNEL + 14) / STAGE) > Math.floor((z - 70) / STAGE) && (z + TUNNEL + 14) % STAGE < TUNNEL + 84 && z > 100) { const a = Math.floor((z + TUNNEL + 14) / STAGE) * STAGE - TUNNEL; if (z < a + TUNNEL + 12) { for (const l of [-1, 1]) coins(W, l, a + 8, 12); W.z = a + TUNNEL + (W.route ? 14 + v * 1.1 : 14); return; } } // nothing stands in a tunnel. A place with its own rule gives a moment to read it
+    if (W.route) { const l = LANES.row(W, z, v, (Math.floor(z / STAGE) + 1) * STAGE - TUNNEL - 8 - z); if (!l) { W.z = z + 9; return; } if (l > 0) { if (z > W.gift) { W.gift = z + 260 + rnd() * 160; W.gifts.push({ id: W.id++, k: pick(['payong', 'magnet', 'taho']), x: lanes[2] * LANE, y: 1.1, z: z + l + gap * .5 }); } W.z = z + l + gap; return; } } // each place builds its own road
     if (n === 0) for (const l of [-1, 0, 1]) add(W, 'low', l, z); else if (n === 1) for (const l of [-1, 0, 1]) add(W, 'bar', l, z); else if (n === 2) { add(W, 'jeep', 0, z); coins(W, pick([-1, 1]), z - 2, 7); len = 8; }
     else if (event(W, z) === 'parada' && event(W, z + 30) === 'parada') { const l = lanes[0]; for (const q of lanes) coins(W, q, z - 2, 9, q === l ? .9 : .9, q === l ? 1.5 : 0); add(W, 'low', l, z + 4.2); if (rnd() < .4) add(W, 'bar', lanes[1], z + 18); len = 12; } // the parade throws pandesal everywhere
     else { const t = rnd(), hard = Math.min(1, z / 1500);
@@ -31,12 +32,13 @@ const ENDLESS = (() => {
     if (z > W.gift) { W.gift = z + 260 + rnd() * 160; W.gifts.push({ id: W.id++, k: pick(['payong', 'magnet', 'taho']), x: lanes[2] * LANE, y: 1.1, z: z + len + gap * .5 }); }
     W.z = z + len + gap;
   }
-  function start(seed, up = {}, drill = false) { const W = world(seed); W.drill = drill; const s = { W, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lane: 0, from: 0, gr: true, sl: 0, buf: 0, dsh: 0, dcd: 0, dead: 0, done: false, slow: 0, near: 300, got: 0, payong: 0, magnet: 0, taho: 0, safe: 0, run: 0, up, cool: 480 - 60 * (up.dash || 0), now: '', high: 0, gone: new Set(), ev: null, ride: -1, wall: 0, m: 0, cp: 0, why: '' }; while (W.z < 260) row(W); return s; }
+  function start(seed, up = {}, drill = false, route = null) { const W = world(seed); W.drill = drill; W.route = drill ? null : route; const s = { W, t: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, lane: 0, from: 0, gr: true, sl: 0, buf: 0, dsh: 0, dcd: 0, dead: 0, done: false, slow: 0, near: 300, got: 0, payong: 0, magnet: 0, taho: 0, safe: 0, run: 0, up, cool: 480 - 60 * (up.dash || 0), now: '', high: 0, gone: new Set(), ev: null, ride: -1, wall: 0, m: 0, cp: 0, why: '' }; while (W.z < 260) row(W); return s; }
   const at = (o, s) => o.v ? o.z - o.v * Math.max(0, (s.t - (o.t0 === undefined ? s.t : o.t0)) * DT) : o.z;
   const topOf = (o, z, z0) => o.k === 'ramp' ? o.h * Math.max(0, Math.min(1, (z - z0) / o.d)) : o.h;
   function ground(s, x, y, z) { let h = 0; for (const o of s.W.obs) { if (o.k === 'low' || o.k === 'bar' || o.z > z + 60) continue; const a = at(o, s); if (z > a - .2 && z < a + o.d + .2 && Math.abs(x - o.x) < o.w / 2 + .2) { const q = topOf(o, z, a); if (q <= y + .5) h = Math.max(h, q); } } return h; }
   const ACT = { left: 1, right: 2, jump: 4, slide: 8, dash: 16 };
   function step(s, a) { // a: what was pressed this tick
+    if (s.W.route) return LANES.step(s, a); // runs from before places had rules go on below, as they were
     s.ev = null; const ev = (e, o) => { (s.ev = s.ev || []).push(o ? { e, o } : e); }; s.t++; if (s.dead) { s.dead++; s.vz = 0; return s; }
     const W = s.W; while (W.z < s.z + 260) row(W);
     const move = d => { const l = Math.max(-1, Math.min(1, s.lane + d)); if (l !== s.lane) { s.from = s.lane; s.lane = l; ev('lane'); } };
@@ -68,13 +70,13 @@ const ENDLESS = (() => {
   }
   // a whole run as a short text: the seed, the power-up levels, and each press with the ticks since the one before
   const A = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ', B = 31, LONG = 54000, sum = s => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) % 3844; return A[Math.floor(h / 62)] + A[h % 62]; };
-  function encode(seed, up, acts) { let o = 'me1-' + seed.toString(36) + '-' + ['magnet', 'taho', 'dash'].map(k => up[k] || 0).join('') + '-', at = 0; for (const [t, a] of acts) { let n = t - at; at = t; o += A[a]; for (; n >= B; n = Math.floor(n / B)) o += A[B + n % B]; o += A[n]; } return o + '-' + sum(o); }
+  function encode(seed, up, acts, route, z) { let o = (route ? 'me2-' : 'me1-') + seed.toString(36) + '-' + ['magnet', 'taho', 'dash'].map(k => up[k] || 0).join('') + '-' + (route ? Array.from({ length: Math.floor(z / STAGE) + 2 }, (q, i) => route[i % route.length]).map(n => A[n ? n - 1000 : 0]).join('') + '-' : ''), at = 0; for (const [t, a] of acts) { let n = t - at; at = t; o += A[a]; for (; n >= B; n = Math.floor(n / B)) o += A[B + n % B]; o += A[n]; } return o + '-' + sum(o); }
   function decode(text) {
-    const m = /^me1-([0-9a-z]{1,7})-([0-5]{3})-([0-9A-Za-z]*)-([0-9A-Za-z]{2})$/.exec(String(text).slice(0, 20000)); if (!m || sum(m[0].slice(0, -3)) !== m[4]) return null; const acts = [], s = m[3]; let at = 0;
+    const m = /^me[12]-([0-9a-z]{1,7})-([0-5]{3})-(?:([0-9A-Za-z]{2,400})-)?([0-9A-Za-z]*)-([0-9A-Za-z]{2})$/.exec(String(text).slice(0, 20000)); if (!m || (m[0][2] === '2') !== !!m[3] || sum(m[0].slice(0, -3)) !== m[5]) return null; const acts = [], s = m[4], route = m[3] ? [...m[3]].map(c => A.indexOf(c)).map(n => n ? n + 1000 : 0) : null; let at = 0; if (route && route.some(n => n && !LANES.at(n).rows)) return null;
     for (let i = 0; i < s.length;) { const a = A.indexOf(s[i++]); let n = 0, k = 1, d; do { d = i < s.length ? A.indexOf(s[i++]) : -1; if (d < 0) return null; n += d % B * k; k *= B; } while (d >= B); at += n; if (a < 1 || a > 31 || at > LONG) return null; acts.push([at, a]); }
-    return { seed: parseInt(m[1], 36) >>> 0, up: { magnet: +m[2][0], taho: +m[2][1], dash: +m[2][2] }, acts };
+    return { seed: parseInt(m[1], 36) >>> 0, up: { magnet: +m[2][0], taho: +m[2][1], dash: +m[2][2] }, acts, route };
   }
-  function replay(code) { const d = decode(code); if (!d) return null; const s = start(d.seed, d.up); let i = 0; while (!s.dead && s.t < LONG) { const hit = d.acts[i] && d.acts[i][0] === s.t ? d.acts[i++][1] : 0; step(s, hit); } return s.dead ? { far: Math.floor(s.run), got: s.got } : null; }
-  return { add, encode, decode, replay, LONG, event, start, step, at, ground, pace, leg, tunnel, LANE, STAGE, TUNNEL, ACT };
+  function replay(code) { const d = decode(code); if (!d) return null; const s = start(d.seed, d.up, false, d.route); let i = 0; while (!s.dead && s.t < LONG) { const hit = d.acts[i] && d.acts[i][0] === s.t ? d.acts[i++][1] : 0; step(s, hit); } return s.dead ? { far: Math.floor(s.run), got: s.got } : null; }
+  return { add, row, coins, encode, decode, replay, LONG, event, start, step, at, ground, pace, leg, tunnel, LANE, STAGE, TUNNEL, ACT };
 })();
 if (typeof module !== 'undefined') module.exports = ENDLESS;

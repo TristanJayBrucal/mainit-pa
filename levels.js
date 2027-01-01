@@ -145,7 +145,7 @@ const LEVELS = (() => {
     parols: [[-5.6, 1.1, -6.4], [5.6, 4.5, 53.4], [9.7, 7.6, 401.5]],
     hints: [[22, 33, 'trike'], [112, 130, 'wall'], [182, 188, 'airdash'], [228, 241, 'wet'], [274, 286, 'gate'], [321, 332, 'spring'], [434, 444, 'slide']],
     props: [['can', 0, 0, 10], ['can', .4, 0, 10.2], ['chair', 5, 0, 30], ['pail', -3, 0, 47], ['ball', 2, 0, 63], ['can', 2, 5.4, 111], ['pail', -2, 4.6, 156], ['can', 1, 5.2, 173], ['can', 1.3, 5.2, 173.3], ['melon', -2, 4.6, 203], ['ball', 1, 0, 235], ['chair', 0, 0, 278], ['pail', 3, 3.4, 292], ['ball', -2, 0, 326], ['chair', 3, 5.4, 350], ['melon', -1, 7, 400], ['can', 0, 0, 460], ['pail', 2, 0, 493], ['chair', -2, 0, 510]] });
-  const PLACES = { 1001: palengke, 1002: hagdan, 1003: gabi, 1004: dagat, 1005: sakayan }; for (const n of Object.keys(TOURS.L)) PLACES[n] = () => TOURS.build(+n, wall);
-  return { main, daily, PLACES, endless: under => ({ id: 'endless', endless: true, theme: 'day', name: 'Endless', solids: [], movers: [], springs: [], hazards: [], tahos: [], checks: [[0, 0, 0]], finish: 1e9, hints: [], props: [], under }), of: n => PLACES[n] ? PLACES[n]() : n ? daily(n) : main() };
+  const PLACES = { 1001: palengke, 1002: hagdan, 1003: gabi, 1004: dagat, 1005: sakayan }; for (const n of Object.keys(TOURS.L)) PLACES[n] = () => TOURS.build(+n, wall); const CLASSIC = { ...PLACES }, OLD = n => CLASSIC[n](); for (const n of Object.keys(GIMIK.L)) PLACES[n] = () => GIMIK.build(+n, wall); // 3000 more: the course as it was before each place got its own challenge
+  return { main, daily, PLACES, endless: under => ({ id: 'endless', endless: true, theme: 'day', name: 'Endless', solids: [], movers: [], springs: [], hazards: [], tahos: [], checks: [[0, 0, 0]], finish: 1e9, hints: [], props: [], under }), of: n => n > 3000 ? OLD(n - 3000) : PLACES[n] ? PLACES[n]() : n ? daily(n) : main() };
 })();
 if (typeof module !== 'undefined') module.exports = LEVELS;

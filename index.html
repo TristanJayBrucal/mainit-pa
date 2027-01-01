@@ -26,6 +26,10 @@ p{margin:0}
 #heat i{display:block;height:100%;width:100%;transform-origin:0 0;background:var(--red)}
 body.endless #heat i{background:#0d7f86}
 #loot{display:flex;justify-content:space-between;gap:.6em;font-weight:700;margin-top:3px;white-space:nowrap}
+#gauge{display:flex;align-items:center;gap:.5em;font-weight:700;margin-top:4px;white-space:nowrap}#gauge[hidden]{display:none}
+#gbar{flex:1;height:.75em;border-radius:.4em;border:2px solid var(--ink);background:#cbd8d6;overflow:hidden}#gbar[hidden]{display:none}
+#gbar i{display:block;height:100%;transform-origin:0 0;background:#1f9ad6}#gauge.low #gname{color:var(--red)}#gauge.low #gbar i{background:var(--red)}#gauge.full #gname{color:#0d7f46}
+#danger{position:fixed;inset:0;pointer-events:none;opacity:0;background:linear-gradient(0deg,#c0200fcc,#c0200f33 22%,#c0200f00 45%)}
 #delta{position:absolute;left:50%;top:calc(.7em + var(--st));transform:translateX(-50%);padding:.15em .7em;border-radius:.5em;font-size:1.25em;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--teal);opacity:0;transition:opacity .25s;text-align:center}
 #delta.on{opacity:1}#delta.bad{background:var(--red)}body.tallp #delta{top:calc(4.2em + var(--st))}
 #btns{display:flex;gap:.4em;pointer-events:auto}
@@ -57,7 +61,7 @@ body.stick .ctl,body:not(.stick) #stick{display:none}
 #hint{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);width:max-content;max-width:min(22em,88vw);background:var(--ink);color:#fff;border-radius:.7em;padding:.45em .9em;font-size:calc(var(--hf)*1.2);font-weight:700;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 body.flat #hint{top:28%}
 .party #hint{top:auto;bottom:9%}
-#hint.on{opacity:1;transform:translate(-50%,0)}
+#hint b{display:block;color:#ffd23f}#hint.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
 /* the opening story */
 #story{position:fixed;inset:0;--s:clamp(15px,min(4.5vw,3.3vh),24px);font-size:var(--s);touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden}
@@ -159,8 +163,9 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
 </style></head>
 <body>
 <canvas id="c" role="img" aria-label="3D view of the barangay from behind the runner"></canvas>
+<div id="danger" aria-hidden="true"></div>
 <div id="hud" hidden>
-  <div id="clock"><div id="time">0.00</div><div id="heat"><i></i></div><div id="loot"><span id="haul"></span><span id="power"></span></div></div>
+  <div id="clock"><div id="time">0.00</div><div id="heat"><i></i></div><div id="loot"><span id="haul"></span><span id="power"></span></div><div id="gauge" hidden><b id="gname"></b><div id="gbar"><i></i></div></div></div>
   <div id="delta" role="status"></div>
   <div id="btns"><button id="bRetry">Restart</button><button id="bPause">Pause</button></div>
 </div>
@@ -278,6 +283,6 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
   <p class="keys" id="howInstall">To install the game, open your browser menu and choose "Add to Home screen" or "Install app".</p>
 </div></main>
 <script src="vendor/three.min.js"></script>
-<script src="sim.js"></script><script src="tours.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="cast.js"></script><script src="wear.js"></script><script src="places.js"></script><script src="sights.js"></script><script src="scenes.js"></script><script src="fx.js"></script>
-<script src="lean.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="story.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="voice.js"></script><script src="talk.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
+<script src="sim.js"></script><script src="tours.js"></script><script src="gimik.js"></script><script src="trips.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="cast.js"></script><script src="wear.js"></script><script src="places.js"></script><script src="sights.js"></script><script src="scenes.js"></script><script src="fx.js"></script>
+<script src="lean.js"></script><script src="gear.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="lanes.js"></script><script src="roads.js"></script><script src="roadart.js"></script><script src="chase.js"></script><script src="story.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="voice.js"></script><script src="talk.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
 </body></html>
