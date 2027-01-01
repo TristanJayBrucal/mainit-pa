@@ -59,7 +59,7 @@
     document.body.classList.remove('party');
     if (ROOT.includes(m)) { trail = [m]; if (m !== 'play') back = m; } else { const i = trail.indexOf(m); if (i > -1) trail.length = i + 1; else trail.push(m); }
     if (/^(cast|closet)$/.test(mode) && m !== mode) ART.dress(save.wear); if (m === 'menu') ART.show('start', { again: 1 }); if (m === 'cast') { ART.show('cast', { again: 1, yaw: 0 }); pickCast(castAt === null ? save.wear.cast || 0 : castAt); castAt = null; } if (m === 'closet' && back === 'menu') ART.show('cast', { yaw: 0 }); if (m === 'pause') say('hinga', `Pahinga muna, ${CAST.of(save.wear.cast).nick}. Your clock is stopped.`); if (m === 'closet' && mode === 'cast') { kind = 'shirt'; sel = ''; } mode = m; for (const id of PANELS) $(id).hidden = id !== m; const run = m === 'play' || m === 'pause'; $('hud').hidden = !run; $('pad').hidden = m !== 'play'; $('hint').classList.remove('on'); ART.stage.k === 'cast' && !/^(cast|closet|faces)$/.test(m) && ART.show('start', { again: 1 });
-    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') { bp = -1; board(); } if (m === 'closet') closet(); if (m === 'places') { turnTo(now() || 'cMain'); places(); } if (m === 'faces') { fp = Math.floor(ci / faceN()); faces(); } if (m === 'more') menu(); if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0); coins(); fit(true);
+    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); warmUp(); } if (m === 'board') { bp = -1; board(); } if (m === 'closet') closet(); if (m === 'places') { turnTo(now() || 'cMain'); places(); } if (m === 'faces') { fp = Math.floor(ci / faceN()); faces(); } if (m === 'more') menu(); if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0); coins(); fit(true);
   }
   const practice = () => { AUDIO.start(); if (!endless()) course(-1); drilling = true; lift(); reset(); show('play'); };
   $('bDrill').onclick = practice; $('bSkip').onclick = () => { save.drill = true; store(); play(); };
@@ -73,8 +73,9 @@
     say('cpurse', `${ci + 1} of ${n}. ${on ? 'This is your runner.' : owns(ci) ? 'Yours to use.' : `Costs ${n0(c.price)} pandesal.`}`); coins();
   }
   // the runner says the slang out loud; the words on the screen are the same
-  const voice = (t, cut, who) => { if (save.voice) AUDIO.say(who || CAST.of(save.wear.cast).id, t, cut); return t; };
-  const castSays = c => { let q; do q = c.hello[Math.floor(Math.random() * c.hello.length)]; while (q === castSays.last && c.hello.length > 1); castSays.last = q; say('cquote', `“${q}”`); voice(q, 1, c.id); };
+  const warmUp = () => { if (!save.voice || save.mute) return; const id = CAST.of(save.wear.cast).id; TALK.load(id, 'run'); TALK.load(id === 'lola' ? 'ambo' : 'lola', 'fin'); }; // fetch this character's spoken lines before the run
+  const voice = (t, cut, who, kind) => { if (save.voice) AUDIO.say(who || CAST.of(save.wear.cast).id, t, cut, kind); return t; };
+  const castSays = c => { let q; do q = c.hello[Math.floor(Math.random() * c.hello.length)]; while (q === castSays.last && c.hello.length > 1); castSays.last = q; say('cquote', `“${q}”`); voice(q, 1, c.id, 'hi'); };
   $('castL').onclick = () => { pickCast(ci - 1); AUDIO.play('lane'); }; $('castR').onclick = () => { pickCast(ci + 1); AUDIO.play('lane'); };
   $('bCast').onclick = () => {
     const c = CAST.list[ci]; if ((save.wear.cast || 0) === ci) { play(); return; }
@@ -391,7 +392,7 @@
       if (e === 'dash' || e === 'bounce') buzz(25); if (e === 'die') { buzz(90); if (!still) shake = .5; toast(voice(SLANG.say('fall'), 1), 1); }
       if (e === 'spawn') prev = { x: s.x, y: s.y, z: s.z };
       if (e === 'check') { AUDIO.band(true, s.cp); const g = target(), i = s.cp - 1; if (g && g.splits[i]) { const d = s.t - g.splits[i], el = $('delta'); el.textContent = sign(d); el.className = 'on' + (d > 0 ? ' bad' : ''); deltaUntil = T + 1.8; } }
-      if (e === 'finish') { if (s.t % 3) rec.push(Q(s.x), Q(s.y), Q(s.z)); endAt = T + (still ? 1.6 : 3.4); doneAt = T; $('pad').hidden = true; document.body.classList.add('party'); { const q = SLANG.say(s.t < HOT ? 'lolahot' : s.t < COLD ? 'lolawarm' : 'lolacold'); toast(q, 3.4); voice(q.replace(/^.*?: /, ''), 1, CAST.of(save.wear.cast).id === 'lola' ? 'ambo' : 'lola'); }; buzz([40, 60, 40, 60, 160]); }
+      if (e === 'finish') { if (s.t % 3) rec.push(Q(s.x), Q(s.y), Q(s.z)); endAt = T + (still ? 1.6 : 3.4); doneAt = T; $('pad').hidden = true; document.body.classList.add('party'); { const q = SLANG.say(s.t < HOT ? 'lolahot' : s.t < COLD ? 'lolawarm' : 'lolacold'); toast(q, 3.4); voice(q.replace(/^.*?: /, ''), 1, CAST.of(save.wear.cast).id === 'lola' ? 'ambo' : 'lola', 'fin'); }; buzz([40, 60, 40, 60, 160]); }
     }
     if (s.t % 15 === 0) { S.hazards.forEach((h, i) => { if (h.k === 'dog' && !near['d' + i] && h.z0 - s.z < 11 && h.z0 > s.z && Math.abs(h.y0 - s.y) < 4) { near['d' + i] = 1; AUDIO.play('bark'); } }); S.movers.forEach((m, i) => { if (!near['m' + i] && m.z - s.z < 16 && m.z > s.z) { near['m' + i] = 1; if (i % 2 === 0) AUDIO.play('horn'); } }); AUDIO.bed(S.under(s.x, 50, s.z, s.t) === 0 ? 0 : Math.max(.25, 1 - s.y / 9), Math.max(0, Math.min(1, (s.vz - 10) / 14))); }
   }
