@@ -11,9 +11,10 @@ const ART = (() => {
     add(geo, col, x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) {
       if (this.sub) { const u = geo.userData; if (!u.e) { geo.computeBoundingBox(); u.e = geo.boundingBox.getSize(new THREE.Vector3()); } const k = LEAN.sizeOf(Math.max(u.e.x * Math.abs(sx), u.e.y * Math.abs(sy), u.e.z * Math.abs(sz))); if (k < 3) { this.sub[k].raw = this.raw; this.sub[k].add(geo, col, x, y, z, rx, ry, rz, sx, sy, sz); return this; } }
       tq.setFromEuler(te.set(rx, ry, rz)); tm.compose(tv.set(x, y, -z), tq, ts.set(sx, sy, sz)); tn.getNormalMatrix(tm); tc.set(!this.raw && TH.tint[col] || col); if (TH.glow[col] && !this.raw) tc.multiplyScalar(TH.glow[col]);
-      const A = geo.attributes.position, N = geo.attributes.normal, ix = geo.index, base = this.p.length / 3, { p, n, c, i: I } = this;
-      for (let i = 0; i < A.count; i++) { tv.fromBufferAttribute(A, i).applyMatrix4(tm); p.push(tv.x, tv.y, tv.z); tv.fromBufferAttribute(N, i).applyNormalMatrix(tn); n.push(tv.x, tv.y, tv.z); c.push(tc.r, tc.g, tc.b); }
-      const m = ix ? ix.count : A.count; for (let i = 0; i < m; i++) I.push(base + (ix ? ix.getX(i) : i)); return this;
+      const A = geo.attributes.position.array, N = geo.attributes.normal.array, ix = geo.index && geo.index.array, l = A.length, m = ix ? ix.length : l / 3, { p, n, c, i: I } = this, e = tm.elements, f = tn.elements, base = p.length / 3, { r, g, b } = tc;
+      for (let i = 0; i < l; i += 3) { const x = A[i], y = A[i + 1], z = A[i + 2], X = N[i], Y = N[i + 1], Z = N[i + 2], u = f[0] * X + f[3] * Y + f[6] * Z, v = f[1] * X + f[4] * Y + f[7] * Z, w = f[2] * X + f[5] * Y + f[8] * Z, q = 1 / (Math.sqrt(u * u + v * v + w * w) || 1);
+        p.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]); n.push(u * q, v * q, w * q); c.push(r, g, b); }
+      for (let i = 0; i < m; i++) I.push(base + (ix ? ix[i] : i)); return this;
     }
     box(col, x0, x1, y0, y1, z0, z1) { return this.add(BOX, col, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, 0, 0, 0, x1 - x0, y1 - y0, z1 - z0); }
     mesh(mat, shadow = true) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3)); g.setIndex(this.p.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(this.i, 1) : new THREE.Uint16BufferAttribute(this.i, 1)); const m = new THREE.Mesh(g, mat); g.userData.own = true; m.castShadow = shadow; m.receiveShadow = true; return m; }
@@ -164,9 +165,9 @@ const ART = (() => {
   }
   function dog(i) { const b = new Batch(), [k, d] = [['#c98b4d', '#8a5630'], ['#e9dcc4', '#a9713a'], ['#4a3a38', '#241318']][i % 3]; b.add(BALL, k, 0, .5, 0, 0, 0, 0, .62, .28, .27); b.add(BALL, '#f3dfb5', 0, .4, 0, 0, 0, 0, .5, .2, .22); for (const x of [-.4, .4]) for (const z of [-.13, .13]) b.add(CYL, d, x, .17, z, 0, 0, 0, .07, .36, .07); b.add(BALL, k, -.65, .78, 0, 0, 0, 0, .25, .24, .23); b.add(BALL, '#f3dfb5', -.88, .72, 0, 0, 0, 0, .16, .11, .12); b.add(BALL, '#3a1420', -1.02, .75, 0, 0, 0, 0, .06, .06, .06); for (const z of [-.15, .15]) { b.add(CONE, d, -.58, 1.03, z, 0, 0, 0, .1, .25, .1); b.add(BALL, '#3a1420', -.8, .86, z, 0, 0, 0, .04, .04, .04); } b.add(CYL, k, .7, .76, 0, 0, 0, -.7, .06, .45, .06); return b.mesh(mat0); }
   // a reusable piece in another place's colours: make(group, shape, at) adds to it
-  function inPlace(th, make, m0, big) { // big: a long piece, kept in layers by size
-    const was = [TH, C.slice(), course, kit, theme, [...wind], split]; split = !!big; TH = PLACES.LOOKS[th]; C.splice(0, 6, ...TH.walls); theme = th === 'day' ? 'none' : th; const g = course = new THREE.Group(); wind.clear(); const b = new Batch(split), at = () => b; kit = { ...kit, at };
-    make(g, (o, i) => shape(o, i, at), at); for (const m of b.layers(m0 || mat)) g.add(m); mw = mw || FX.surface(new THREE.MeshLambertMaterial({ vertexColors: true }), 'wind'); for (const w of wind.values()) for (const m of w.layers(mw)) g.add(m);
+  function inPlace(th, make, m0, big, keep) { // big: a long piece, kept in layers by size. keep: half-made work to go on with, finished once keep.end is set
+    const was = [TH, C.slice(), course, kit, theme, [...wind], split]; split = !!big; TH = PLACES.LOOKS[th]; C.splice(0, 6, ...TH.walls); theme = th === 'day' ? 'none' : th; const g = course = keep && keep.g || new THREE.Group(); wind.clear(); if (keep && keep.wind) for (const [k, v] of keep.wind) wind.set(k, v); const b = keep && keep.b || new Batch(split), at = () => b; kit = { ...kit, at };
+    make(g, (o, i) => shape(o, i, at), at); mw = mw || FX.surface(new THREE.MeshLambertMaterial({ vertexColors: true }), 'wind'); if (keep && !keep.end) { keep.g = g; keep.b = b; keep.wind = new Map(wind); } else { for (const m of b.layers(m0 || mat)) g.add(m); for (const w of wind.values()) for (const m of w.layers(mw)) g.add(m); }
     split = was[6]; TH = was[0]; C.splice(0, 6, ...was[1]); course = was[2]; kit = was[3]; theme = was[4]; wind.clear(); for (const [k, v] of was[5]) wind.set(k, v); return g; }
 
   function build() {

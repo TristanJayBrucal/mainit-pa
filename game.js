@@ -7,7 +7,7 @@
   const daySeed = d => DAYS[((d % DAYS.length) + DAYS.length) % DAYS.length][0];
 
   // ---- saved on this device
-  let save = { runs: 0, best: null, mute: false, gfx: 'auto', tier: null, bests: {}, friends: {}, learn: {}, wear: { shirt: 0, tray: 0 }, name: '', days: [], gold: false, seen: [], parols: {}, streak: { n: 0, last: -9, top: 0 }, endless: { far: 0, most: 0, total: 0, runs: 0, code: null }, bank: null, owned: [], up: {}, buzz: true, voice: true, week: { n: 0, far: 0, code: null }, prize: 0, drill: false, quest: { day: null, n: [0, 0, 0], paid: [] } };
+  let save = { runs: 0, best: null, mute: false, gfx: 'auto', tier: null, bests: {}, friends: {}, learn: {}, wear: { shirt: 0, tray: 0 }, name: '', days: [], gold: false, seen: [], parols: {}, streak: { n: 0, last: -9, top: 0 }, endless: { far: 0, most: 0, total: 0, runs: 0, code: null }, bank: null, owned: [], up: {}, buzz: true, voice: true, week: { n: 0, far: 0, code: null }, prize: 0, drill: false, went: [], quest: { day: null, n: [0, 0, 0], paid: [] } };
   const SAVE0 = JSON.parse(JSON.stringify(save));
   try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && typeof v === 'object') save = { ...save, ...v }; } catch {}
   if (save.best && !save.bests.c0) save.bests.c0 = save.best; delete save.best; // the first version kept one best time
@@ -29,6 +29,12 @@
   const TITLE = { 0: 'Fiesta course', 1001: 'Palengke', 1002: 'Rice terraces', 1003: 'Night fiesta', 1004: 'Dalampasigan', 1005: 'Jeepney terminal' };
   const BLURB = { 0: 'Still hot! Run the morning pandesal across the barangay to Lola before it cools.', 1001: 'Market day! Dodge the fruit carts and mind the wet floor.', 1002: 'Keep to the dry paths, because mud is slow. Jump over the carabaos.', 1003: 'The plaza is lit up. Wait for the fountains of sparks to die down, then run.', 1004: 'Beach day! Jump the waves and the crabs, and keep off the soft sand.', 1005: 'Rush hour! Use the jeepney roofs, dodge the tricycles and mind the oil.' };
   for (const [n, q] of Object.entries(TOURS.L)) { TITLE[n] = q.name; BLURB[n] = q.blurb; }
+  // ---- Endless goes through every real place. The ones you have not been to come first, in a new order each run; the first run starts at home
+  const WORLD = [[0, 'day', 'Barangay'], [1001, 'palengke', 'Palengke'], [1002, 'terrace', 'Palayan'], [1003, 'night', 'Gabi ng pista'], [1004, 'beach', 'Dalampasigan'], [1005, 'terminal', 'Sakayan'], ...Object.entries(TOURS.L).map(([n, q]) => [+n, q.id, q.name])].map(([n, id, name]) => ({ n, id, name }));
+  const mix = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }, been = () => WORLD.filter(p => save.went.includes(p.n)).length;
+  const plan = () => save.went.length ? [...mix(WORLD.filter(p => !save.went.includes(p.n))), ...mix(WORLD.filter(p => save.went.includes(p.n)))] : [WORLD[0], ...mix(WORLD.slice(1))];
+  const tune = id => { const d = SIGHTS.D[id], l = PLACES.LOOKS[id]; return !d ? id : l.sea ? 'beach' : l.stars ? 'night' : d.road === 'cobble' ? 'palengke' : 'terrace'; };
+  const arrive = p => { const first = !save.went.includes(p.n); if (first) { save.went.push(p.n); store(); } toast(first ? `${p.name}! Place ${been()} of ${WORLD.length}` : p.name, 2.2); if (first) AUDIO.play('check'); if (first && been() === WORLD.length) { save.bank += 500; store(); toast(`You have been to all ${WORLD.length} places! +500 pandesal`, 4); AUDIO.play('unlock'); } };
   // ---- medals: on a course with rivals they are the times of Bunso, Boyet and Jen; on a daily course they come from the pacer
   const PRIZE = { bunso: 'bronze', boyet: 'silver', jen: 'gold' };
   const MEDAL = ['', 'Bronze', 'Silver', 'Gold'];
@@ -37,7 +43,7 @@
   // ---- three hidden parols in each new place open the gate there for good
   const found = () => save.parols[key] || [], opened = () => isPlace(seed) && found().filter(Boolean).length === 3;
   const streak = () => save.streak.last >= today() - 1 ? save.streak.n : 0;
-  let toastUntil = 0, drilling = false, dr = null, pic = 0, snap = null, doneAt = 0, placeNow = 'day', acts = 0, held0 = 0;
+  let toastUntil = 0, drilling = false, dr = null, pic = 0, snap = null, doneAt = 0, legNow = 0, acts = 0, held0 = 0;
   function course(n) { // -1 is endless mode, 0 is the fiesta course, 1001 and up the other places, anything else a daily seed
     seed = n; const d = n && DAYS.find(q => q[0] === n); if (n && !d && !isPlace(n) && n !== -1) { seed = 0; n = 0; } key = n === -1 ? 'e' : isPlace(n) ? 'c' + (n - 1000) : n ? (n === daySeed(today()) ? 'd' + today() : 's' + n) : 'c0';
     if (TOURS.L[n]) [HOW.across, HOW.burst] = TOURS.L[n].tips.map(keys => ({ keys }));
@@ -47,7 +53,7 @@
   }
   function reset() {
     won = 0; pic = 0; snap = null;
-    if (endless()) { if (placeNow !== 'day') { placeNow = 'day'; ART.look('day'); AUDIO.place('day'); } s = ENDLESS.start((Math.random() * 4294967296) >>> 0, { ...save.up }, drilling); dr = drilling ? { i: 0, wait: 60, got: 0 } : null; if (dr) { s.chase = 0; s.near = 300; } $('hint').classList.remove('on'); toastUntil = 0; acts = 0; held0 = -1; } else { s = S.fresh(); s.open = opened(); }
+    if (endless()) { legNow = 0; { const l = drilling ? [WORLD[0]] : plan(); CHASE.travel(l); ART.look(l[0].id); AUDIO.place(tune(l[0].id)); } s = ENDLESS.start((Math.random() * 4294967296) >>> 0, { ...save.up }, drilling); dr = drilling ? { i: 0, wait: 60, got: 0 } : null; if (dr) { s.chase = 0; s.near = 300; } $('hint').classList.remove('on'); toastUntil = 0; acts = 0; held0 = -1; } else { s = S.fresh(); s.open = opened(); }
     prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
@@ -104,7 +110,7 @@
   function places() { const el = $('strip'), all = GROUP[land], pages = Math.ceil(all.length / 8); el.textContent = ''; for (const b of $('lands').children) b.setAttribute('aria-pressed', b.dataset.k === land);
     for (const id of all.slice(lp * 8, lp * 8 + 8)) { const b = document.createElement('button'), t = document.createElement('b'), g = SPOT[id], m = id === 'cEndless' || id === 'cDay' ? 0 : medalOf(g); b.className = 'pic'; b.id = id; b.style.backgroundImage = `url(img/${id}.webp)`; t.textContent = NAMES[id]; if (m) t.dataset.medal = m; b.append(t); b.setAttribute('aria-label', (TITLE[g] || NAMES[id]) + (m ? `, ${MEDAL[m].toLowerCase()} medal` : '')); b.setAttribute('aria-pressed', id === pick); b.onclick = () => { pick = id; AUDIO.play('lane'); places(); $(id).focus({ preventScroll: true }); }; el.append(b); }
     pager('lpage', lp, pages, p => { lp = p; places(); }); const n = spot(pick), b = save.bests[pick === 'cDay' ? 'd' + today() : 'c' + (n ? n - 1000 : 0)], m = medalOf(n);
-    say('plinfo', pick === 'cEndless' ? `Three lanes, power-ups and street dogs. ${save.endless.far ? `Your farthest is ${n0(save.endless.far)} m.` : 'How far can you run?'}` : pick === 'cDay' ? `A new course for everyone, every day.${b ? ` Your best is ${fmt(b.t)}.` : ''}` : BLURB[n] + (b ? ` Your best is ${fmt(b.t)}${m ? `, a ${MEDAL[m].toLowerCase()} medal` : ''}.` : '')); say('bPick', `Select ${NAMES[pick]}`); }
+    say('plinfo', pick === 'cEndless' ? `Run through all ${WORLD.length} places with the dogs behind you. ${save.endless.far ? `Your farthest is ${n0(save.endless.far)} m.` : 'How far can you run?'}` : pick === 'cDay' ? `A new course for everyone, every day.${b ? ` Your best is ${fmt(b.t)}.` : ''}` : BLURB[n] + (b ? ` Your best is ${fmt(b.t)}${m ? `, a ${MEDAL[m].toLowerCase()} medal` : ''}.` : '')); say('bPick', `Select ${NAMES[pick]}`); }
   $('bPick').onclick = () => { go(pick); AUDIO.play('check'); show('menu'); ART.show('tour', { again: 1 }); };
   const place = d => { const n = STRIP.length; go(STRIP[(STRIP.indexOf(now()) + d + n) % n]); AUDIO.play('lane'); };
   $('placeL').onclick = () => place(-1); $('placeR').onclick = () => place(1);
@@ -251,7 +257,7 @@
     const e = save.endless, far = Math.floor(s.run), old = e.far; e.runs++; save.runs++; e.total += s.got; save.bank += s.got; bump('bread', s.got); bump('run', far); bump('total', far); e.most = Math.max(e.most, s.got); const wk = weekly(), top = far > wk.far, text = s.t < ENDLESS.LONG ? ENDLESS.encode(s.W.seed, s.up, keysRec) : '', code = text.length < 19000 && text || null; if (top) { wk.far = far; wk.code = code; } if (far > old) { e.far = far; e.code = code; } lastRun = null;
     const dogs = s.why === 'dogs'; say('verdict', voice(SLANG.say(far > old && old ? 'record' : dogs ? 'dogs' : 'crash'), 1)); $('verdict').dataset.medal = ''; say('rtime', far + ' m'); say('rline', (talk = SLANG.say(dogs ? 'dogsLine' : 'crashLine')) + (far > old ? (old ? ` That beats your old best by ${far - old} m.` : ' That is the distance to beat.') : ` Your best is ${old} m.`));
     const got = fresh(); for (const q of got) save.seen.push(q[0] + q[1]); store(); $('got').hidden = !got.length; if (got.length) { say('got', `Unlocked: ${got.map(q => q[2]).join(', ')}. Find it in the Shop.`); AUDIO.play('unlock'); }
-    $('tease').hidden = true; const ul = $('rboard'); ul.textContent = ''; row(ul, 'Pandesal this run', s.got, true); row(ul, 'Most pandesal in a run', e.most); if (won) row(ul, 'From missions', '+' + won); row(ul, 'Pandesal to spend', n0(save.bank)); lastCard = { big: far + ' m', title: $('verdict').textContent, line: talk, where: 'Endless', say: `${far} m` }; show('result'); if (far > old || top) post();
+    $('tease').hidden = true; const ul = $('rboard'); ul.textContent = ''; row(ul, 'Pandesal this run', s.got, true); row(ul, 'Places visited', `${been()} of ${WORLD.length}`); row(ul, 'Most pandesal in a run', e.most); if (won) row(ul, 'From missions', '+' + won); row(ul, 'Pandesal to spend', n0(save.bank)); lastCard = { big: far + ' m', title: $('verdict').textContent, line: talk, where: 'Endless', say: `${far} m` }; show('result'); if (far > old || top) post();
   }
   function finish() {
     const old = best(), was = rival || nextRival(), pb = !old || s.t < old.t, code = keysRec.length <= CODE.MAX ? CODE.encode(keysRec, seed, save.name, s.open) : null; save.runs++; lastRun = code && { key, t: s.t, code };
@@ -421,7 +427,7 @@
     if (!s.dead && !dr) { const k = Math.floor(s.z / 500), far = save.endless.far; if (far > 150 && s.z > far && !near.past) { near.past = 1; toast(voice(SLANG.say('past')), 2); AUDIO.play('unlock'); } else if (k > (near.far || 0)) { near.far = k; if (T > toastUntil) toast(SLANG.say('far', k * 500), 2); } }
     if (dr) { coach(); if (mode !== 'play') return; }
     if (s.t === 20 && !dr) AUDIO.play('bark'); if (s.t % 15 === 0) { for (const o of s.W.obs) if (o.v && !o.horn && o.t0 !== undefined && ENDLESS.at(o, s) - s.z < 60) { o.horn = 1; AUDIO.play('horn'); } AUDIO.band(true, s.now === 'brownout' ? 0 : s.now === 'parada' ? 3 : Math.min(3, Math.floor(s.z / 350))); AUDIO.bed(s.now === 'ulan' ? 2.4 : 0, Math.max(0, Math.min(1, (s.vz - 12) / 16))); }
-    const p = ENDLESS.place(s.z); if (p !== placeNow) { placeNow = p; ART.look(p); AUDIO.place(p); }
+    const k = ENDLESS.leg(s.z); if (k !== legNow) { legNow = k; const p = CHASE.route()[k % CHASE.route().length]; ART.look(p.id); AUDIO.place(tune(p.id)); near.hi = 0; } if (!dr && !near.hi && s.z > (k ? k * ENDLESS.STAGE + 12 : 24)) { near.hi = 1; arrive(CHASE.route()[k % CHASE.route().length]); }
   }
   function tick() {
     if (endless()) return tickEndless();
