@@ -7,7 +7,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
   // kind: 'world' plaster, concrete and grime; 'wind' sways; 'body' soft rim light on characters
   function surface(mat, kind) {
-    mat.onBeforeCompile = sh => {
+    mat.userData.kind = kind; mat.onBeforeCompile = sh => {
       sh.uniforms.uT = T; sh.uniforms.uQ = fine;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;varying vec3 vLN;uniform float uT;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLP=position;vLN=normal;' + (kind === 'wind' ? 'float w0=uT*2.1+position.x*.5+position.z*.3;transformed.z+=sin(w0)*.13+sin(w0*2.3)*.05;transformed.y+=cos(w0*1.4)*.05;' : ''));
@@ -16,11 +16,10 @@ float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
         if(uQ>.5){vec3 an=abs(vLN);float up=step(.6,an.y);vec2 q=an.y>.6?vLP.xz:(an.x>.6?vLP.zy:vLP.xy);
         float far=smoothstep(70.,25.,vViewPosition.z);
         diffuseColor.rgb*=.86+.26*fbm(q*.8);                                   // faded, uneven paint
-        diffuseColor.rgb*=1.+far*(.16*vn(q*17.)-.08);                          // grain
-        float wall=1.-up;float streak=smoothstep(.55,.95,vn(vec2(q.x*2.6,q.y*.22)));
-        diffuseColor.rgb*=1.-wall*streak*.2;                                   // rain stains
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.72,.64),wall*smoothstep(1.3,-.5,vLP.y+vn(q*1.7)*.8)); // damp at the foot of walls
-        float crack=smoothstep(.035,.0,abs(vn(q*.9+4.)-.5))*up*far;diffuseColor.rgb*=1.-crack*.13*step(vLP.y,.03);}`);
+        if(far>.01)diffuseColor.rgb*=1.+far*(.16*vn(q*17.)-.08);                          // grain
+        float wall=1.-up;if(wall>.5)diffuseColor.rgb*=1.-smoothstep(.55,.95,vn(vec2(q.x*2.6,q.y*.22)))*.2;                                   // rain stains
+        if(wall>.5&&vLP.y<1.3)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.72,.64),smoothstep(1.3,-.5,vLP.y+vn(q*1.7)*.8)); // damp at the foot of walls
+        if(up>.5&&far>.01&&vLP.y<.03)diffuseColor.rgb*=1.-smoothstep(.035,.0,abs(vn(q*.9+4.)-.5))*far*.13;}`);
       if (kind === 'world' && !matchMedia('(pointer:coarse)').matches) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         if(uQ>1.5&&vViewPosition.z<34.){vec3 an=abs(vLN);vec2 q=an.y>.6?vLP.xz:(an.x>.6?vLP.zy:vLP.xy);float hb=fbm(q*5.)+.45*vn(q*24.)+.9*smoothstep(.06,.0,abs(vn(q*.9+4.)-.5))*step(.6,an.y)*-1.; // rough plaster and worn concrete catch the light
         vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hb)*r1+dFdy(hb)*r2);normal=normalize(abs(dt)*normal-.03*smoothstep(34.,12.,vViewPosition.z)*gr);}`);
@@ -30,6 +29,22 @@ float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
         float rim=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),2.6);gl_FragColor.rgb+=vec3(1.,.78,.5)*rim*.24;`);
     };
     mat.customProgramCacheKey = () => kind; return mat;
+  }
+  // a whole runner in one mesh: each corner follows its own joint (uB). 'runner' has cloth grain and the rim light, 'ghost' and 'plain' only move
+  function jointed(mat, kind, B) {
+    const look = kind === 'runner'; mat.onBeforeCompile = sh => {
+      sh.uniforms.uB = B; if (look) { sh.uniforms.uQ = fine; }
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aB;uniform mat4 uB[24];' + (look ? 'varying vec3 vLP;varying float vK;varying float vE;' : ''))
+        .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=mat3(uB[int(aB.x+.5)])*objectNormal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n' + (look ? 'vLP=position;vK=aB.y;vE=aB.z;' : '') + 'transformed=(uB[int(aB.x+.5)]*vec4(transformed,1.)).xyz;');
+      if (look) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vLP;varying float vK;varying float vE;uniform float uQ;' + NOISE)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        if(uQ>.5&&vK<.5){float fo=fbm(vec2(vLP.x*9.+vLP.z*5.,vLP.y*6.));diffuseColor.rgb*=.86+.24*fo;diffuseColor.rgb*=.97+.06*vn(vLP.xy*90.);}`)
+        .replace('#include <opaque_fragment>', `outgoingLight=vE<-.5?diffuseColor.rgb:outgoingLight+diffuseColor.rgb*vE; // things that glow by themselves
+#include <opaque_fragment>
+        if(vE>-.5){float rim=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),2.6);gl_FragColor.rgb+=vec3(1.,.78,.5)*rim*.24;}`);
+    };
+    mat.customProgramCacheKey = () => 'joint-' + kind; return mat;
   }
   // flood water: lit and shadowed like everything else, plus ripples, sky reflection, sun glitter and foam where it meets things
   const reach = { value: 550 }, tones = { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, tide = l => l.forEach((c, i) => tones.value[i].set(...c));
@@ -51,7 +66,7 @@ float wave(vec2 p){if(uQ<.5)return vn(p*.8+vec2(uT*.4,uT*.3));return vn(p*.55+ve
         float edge=smoothstep(.1,.75,fm+(vn(vW.xz*2.4+uT*.6)-.5)*.5+.09*sin(fm*11.-uT*2.2));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.9,.82),edge*.75);`)
         .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         vec2 e2=vec2(.12,0.);float d=length(vW-cameraPosition);float calm=1./(1.+d*.02);
-        vec3 N=normalize(vec3((wave(vW.xz-e2.xy)-wave(vW.xz+e2.xy))*calm,.42,(wave(vW.xz-e2.yx)-wave(vW.xz+e2.yx))*calm));
+        vec3 N=normalize(vec3((hh-wave(vW.xz+e2.xy))*2.*calm,.42,(hh-wave(vW.xz+e2.yx))*2.*calm));
         vec3 V=normalize(cameraPosition-vW);float fr=pow(1.-max(dot(N,V),0.),4.);vec3 Rf=reflect(-V,N);
         vec3 sk=mix(uW[2],uW[3],smoothstep(.0,.5,Rf.y));gl_FragColor.rgb=mix(gl_FragColor.rgb,sk,fr*.75*(1.-edge));
         vec3 S=normalize(vec3(.2,.2,-1.));gl_FragColor.rgb+=vec3(1.,.8,.5)*pow(max(dot(Rf,S),0.),90.)*1.6;`); };
@@ -71,6 +86,7 @@ float wave(vec2 p){if(uQ<.5)return vn(p*.8+vec2(uT*.4,uT*.3));return vn(p*.55+ve
       c+=texture2D(g,u).rgb*.55;float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,1.12);c=mix(c*vec3(.93,.98,1.08),c*vec3(1.05,1.,.94),smoothstep(.05,.6,l));c*=1.-dot(k,k)*.3;
       c=c/(1.+max(c-.8,0.)*.45);gl_FragColor=vec4(mix(c*12.92,1.055*pow(max(c,vec3(0.)),vec3(.41667))-.055,step(.0031308,c)),1.);}`);
   }
+  const warm = v => { if (!main) return; for (const t of [main, a, b]) { t.scissorTest = v; t.scissor.set(0, 0, 1, 1); if (!v) t.scissor.set(0, 0, t.width, t.height); } };
   function size(w, h) { if (!main) return; if (!on) w = h = 4; main.setSize(w, h); const x = Math.max(2, w >> 2), y = Math.max(2, h >> 2); a.setSize(x, y); b.setSize(x, y); }
   function render(R, scene, cam, rush) {
     if (!on || !able || !main) { R.setRenderTarget(null); R.render(scene, cam); return; }
@@ -101,5 +117,5 @@ float wave(vec2 p){if(uQ<.5)return vn(p*.8+vec2(uT*.4,uT*.3));return vn(p*.55+ve
       q.mesh.rotation.x += q.sx * dt; q.mesh.rotation.z += q.sz * dt; q.mesh.position.set(q.x, q.y + q.r, -q.z);
     }
   }
-  return { T, clear, tide, foam: shore, surface, water, post, size, render, body, bodies, resetBodies, throwBody, bodyStep, fine, glow: v => { on = v; } };
+  return { T, clear, tide, foam: shore, surface, jointed, water, post, size, warm, render, body, bodies, resetBodies, throwBody, bodyStep, fine, glow: v => { on = v; } };
 })();
