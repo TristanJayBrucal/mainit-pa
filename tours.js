@@ -90,7 +90,7 @@ const TOURS = (() => {
         for (let i = 0; i < +k; i++) { if (i === 1 && +k === 4) { S.push(['shed', -2.4, 2.4, v(z + 6), v(z + 11), 3.2, 2.9]); z = v(z + 11); } else { const amp = f(1, 1.9); M.push([v(s * 1.8), v(z + 3.7 + 3.4 + amp * .6), amp, Math.round(f(220, 280)), f(0, 6)]); z = v(z + 7.4 + 3.4 + amp * .6); s = -s; } } T.push([0, 3.4, v(z + 3)]); z = v(z + 5.6); lastKind = 'flood'; y = 3.4; },
       slide() { const end = v(y - .6), l = v(end / .384); S.push(['slide', -3, 3, v(z + 4), v(z + 4 + l), end, -.2, 0]); hint('slide', z, z + 14); T.push([0, v(y + 1.6), v(z + 2)]); z = v(z + 4 + l - 6); lastKind = 'slide'; }
     };
-    for (const p of d.plan) { const [k, ...a] = p.split(' '); if (k === 'road' && a[0] !== '0' && lastKind === 'mound') z = v(z); go[k](...a); } const fin = v(z - 21); parol(-5.6, 1.1, fin - 12);
+    for (const p of d.plan) { const [k, ...a] = p.split(' '); if (k === 'road' && a[0] !== '0' && lastKind === 'mound') z = v(z); go[k](...a); } const fin = v(z - 21); parol(-5.6, 1.1, fin - 12); if (E.length < 3) { const c = K[3]; parol(c[0] + 3, c[1] + 1.1, c[2] + 8); } // places without a long roof hide the last one on a landing
     return { id: d.id, theme: d.id, name: d.name, region: d.region, solids: wall(S), movers: M, springs: P, hazards: H, zones: Z, traps: X, tahos: T, checks: K, finish: fin, parols: E, soft: d.soft, hints: I, blind: B, props: O.filter(o => o[3] < fin - 5) };
   }
   return { L, build };
