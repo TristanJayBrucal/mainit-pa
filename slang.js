@@ -1,0 +1,39 @@
+// The Pinoy slang: what the game and the rivals say. Words only, friendly for all ages. {n} {who} are filled in.
+const SLANG = (() => {
+  const L = {
+    dogs: ['Nahuli ka, boy!', 'Huli ka, boy!', 'Lagot ka, boy!', 'Yari ka, boy!', 'Nasakote ka, boy!'],
+    dogsLine: ['Busog ang mga aso. Ubos ang pandesal mo!', 'Ayan, may libreng almusal ang mga askal.', 'Olats! Naunahan ka ng mga askal.', 'Kalma lang, boy. Bawi next run!'],
+    crash: ['Aray ko, boy!', 'Sapul!', 'Bangga, boy!', 'Naku po!', 'Semplang!'],
+    crashLine: ['Jeep \'yan, boy, hindi pinto!', 'Para po! Ay, huli na.', 'Sumakay ka na lang sana.', 'Sabi ng driver: barya lang po sa umaga.', 'Tingin-tingin din sa daan, boy!'],
+    record: ['Lodi! Bagong record!', 'Petmalu! Bagong record!', 'Lupet mo, boy! Record!', 'Naol! Bagong record!'],
+    trip: ['Hala, andyan na sila!', 'Takbo, boy! Takbo!', 'Ingat, boy! Ang lapit na!', 'Naku, amoy pandesal ka!'],
+    close: ['Muntik na, boy!', 'Whew, lusot!', 'Ang nipis nun!', 'Swabe!', 'Smooth, lodi!'],
+    saved: ['Buti na lang may payong!', 'Salamat, payong!', 'Lusot pa, boy!'],
+    payong: ['Naks, payong! Saves you from one crash', 'Payong, boy! Saves you from one crash'],
+    magnet: ['Astig, bilao! Pandesal flies to you', 'Sanaol may bilao! Pandesal flies to you'],
+    taho: ['Tahooo! Smash through everything', 'Lakas ng taho, boy! Smash everything'],
+    far: ['{n} m! Lupet mo, boy!', '{n} m! Lodi!', '{n} m! Petmalu!', '{n} m! Walang preno!', '{n} m! Sige pa, boy!'],
+    past: ['Bagong record \'to, boy!', 'Lampas ka na sa best mo, lodi!'],
+    fall: ['Aray ko!', 'Hala!', 'Naku po!', 'Oops, bawi lang!', 'Semplang, boy!'],
+    gold: ['Gold, lodi! Ang lupet!', 'Petmalu! Gold medal!', 'Gold \'yan, boy!'], silver: ['Naks, silver!', 'Silver! Konti na lang, boy!'], bronze: ['Uy, bronze! Nice one!', 'Bronze! Pwede na, boy!'],
+    hot: ['Mainit pa, boy!', 'Swak! Mainit pa!'], warm: ['Maligamgam, boy', 'Pwede na, maligamgam'], cold: ['Ay, malamig na!', 'Lamig na, boy!'],
+    parol: ['Ayun, may parol! {n} of 3', 'Nice one, boy! Parol {n} of 3'], parols: ['Kumpleto na, lodi! The gate is open from your next run'],
+    ulan: ['Ulan, boy! The road is slippery', 'Basa ang daan! The road is slippery'], brownout: ['Ay, brownout! Pandesal counts double', 'Brownout na naman! Pandesal counts double'], parada: ['Parada! Libreng pandesal, boy!', 'Fiesta na! Pandesal everywhere!'],
+    lolahot: ['Lola: “Ay, mainit pa! Ang galing mo, apo!”', 'Lola: “Salamat, apo! Ang bango!”'], lolawarm: ['Lola: “Pwede na \'to, apo. Kain tayo!”', 'Lola: “Salamat, apo! Magkape muna tayo.”'], lolacold: ['Lola: “Malamig na, apo, pero love pa rin kita!”', 'Lola: “Saan ka galing, apo? Painit natin!”'],
+    mission: ['Ayos! Mission done: +{n} pandesal', 'Lodi! Mission done: +{n} pandesal'], poor: ['Kulang pa, boy!', 'Ipon muna, boy!'], bought: ['Sulit, boy!', 'Angas!', 'Bagay sa \'yo, lodi!'],
+    endless: ['Hanggang saan ka aabot, boy? The street dogs want your pandesal, and the road keeps getting faster.', 'Takbo na, lodi! The street dogs want your pandesal, and the road keeps getting faster.']
+  };
+  // who: [waiting for you to race, going past you, when you go past, when they win, when you win]
+  const R = {
+    bunso: [['Bleh! Habulin mo ako!', 'Bata lang ako, pero mabilis!'], ['Bleh! Una na ako!'], ['Hoy, daya!', 'Isusumbong kita kay Lola!'], ['Bleh! Talo ka sa bata!', 'Hala, ang bagal naman!'], ['Huhu, isa pa!', 'Pinagbigyan lang kita!']],
+    boyet: [['Laban tayo, boy? Ready ako.', 'Warm-up lang \'to, boy.'], ['Excuse me po, dadaan!'], ['Uy, teka lang, boy!'], ['Kain ka muna ng kanin, boy!', 'Tulog ka pa yata, boy!'], ['Sumakit lang tuhod ko, boy.', 'Lakas mo, boy! Isa pa nga.']],
+    jen: [['Kaya mo ba \'to, bes?', 'Hindi ako naghihintay, ha.'], ['Babay, bes!'], ['Ay, wow! Sige nga, bes!'], ['Ganda ng view sa likod, \'no?', 'Next time, bes. Promise.'], ['Chamba lang \'yan, bes!', 'Sige na nga, ikaw na!']],
+    tomas: [['Iho, iha, dahan-dahan lang, ha.', 'Noong panahon ko, mas mabilis kami.'], ['Tabi, dadaan ang matanda!'], ['Aba, mabilis ang batang \'to!'], ['Matanda na ako niyan, ha!', 'Magkape ka muna!'], ['Aba, magaling! Mana sa akin.', 'Rayuma lang \'to, babawi ako.']],
+    tita: [['Anak, kumain ka na ba? Sige, karera tayo.', 'Zumba lang ang sikreto, anak.'], ['Excuse me, may sale sa palengke!'], ['Hoy! Hintayin mo si Tita!'], ['Ay, pawis ka na, anak?', 'Naka-tsinelas pa ako niyan!'], ['Ay, ang galing! Ang laki mo na, anak!', 'Sige, ikaw na ang bida, anak!']],
+    kap: [['Ayon sa ordinansa, bawal mabagal!', 'Barangay, handa na ba kayo?'], ['Tabi po, may meeting si Kap!'], ['Hoy, overspeeding ka!'], ['Ipatatawag kita sa barangay!', 'Boto mo, Kap mabilis!'], ['Bibigyan kita ng barangay clearance!', 'Aba, tanod material ka!']],
+    friend: [['Kaya mo ba \'to?', 'Laban na, boy!'], ['Babay, boy!'], ['Hoy, teka lang!'], ['Bawi ka na lang, boy!', 'Ez lang, boy!'], ['Isa pa nga! Rematch!', 'Chamba lang \'yan, boy!']]
+  };
+  const last = {}, pick = (k, l) => { let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === last[k]) i = (i + 1) % l.length; last[k] = i; return l[i]; };
+  const say = (k, n) => pick(k, L[k]).replace('{n}', n), tease = (r, when) => { const i = ['wait', 'pass', 'passed', 'win', 'lose'].indexOf(when); return `${r.name}: “${pick(r.name + i, (R[r.name === 'Kapitan' ? 'kap' : r.id] || R.friend)[i])}”`; };
+  return { say, tease };
+})();

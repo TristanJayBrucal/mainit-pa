@@ -1,0 +1,24 @@
+rules_version = '2';
+// Mainit Pa! open leaderboard: anyone can read, each player can write only their own line.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /boards/{board}/runs/{player} {
+      allow get: if true;
+      allow list: if request.query.limit <= 50;
+      allow create: if mine(player) && good(board, request.resource.data);
+      allow update: if mine(player) && good(board, request.resource.data)
+        && (request.resource.data.t < resource.data.t
+          || (request.resource.data.t == resource.data.t && request.resource.data.name != resource.data.name));
+      allow delete: if mine(player);
+    }
+    function mine(player) { return request.auth != null && request.auth.uid == player; }
+    function good(board, d) {
+      return d.keys().hasOnly(['name', 't', 'code', 'at']) && d.keys().hasAll(['name', 't', 'code', 'at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 28
+        && d.t is int && d.at == request.time
+        && d.code is string && d.code.size() < 20000
+        && ((board.matches('^(c[0-3]|d[0-9]{1,5})$') && d.t >= 600 && d.t <= 14400 && d.code.matches('^mp1-[0-9A-Za-z-]+$'))
+          || (board == 'e' && d.t < 0 && d.t > -30000 && d.code.matches('^me1-[0-9A-Za-z-]+$')));
+    }
+  }
+}
