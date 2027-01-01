@@ -17,7 +17,7 @@ const SLANG = (() => {
     fall: ['Aray ko!', 'Hala!', 'Naku po!', 'Oops, bawi lang!', 'Semplang, boy!'],
     gold: ['Gold, lodi! Ang lupet!', 'Petmalu! Gold medal!', 'Gold \'yan, boy!'], silver: ['Naks, silver!', 'Silver! Konti na lang, boy!'], bronze: ['Uy, bronze! Nice one!', 'Bronze! Pwede na, boy!', 'Bronze! Okay na \'to!'],
     hot: ['Mainit pa, boy!', 'Swak! Mainit pa!'], warm: ['Maligamgam, boy', 'Pwede na, maligamgam'], cold: ['Ay, malamig na!', 'Lamig na, boy!'],
-    parol: ['Ayun, may parol! {n} of 3', 'Nice one, boy! Parol {n} of 3'], parols: ['Kumpleto na, lodi! The gate is open from your next run'],
+    parol: ['Ayun, may parol! {n} of 3', 'Nice one, boy! Parol {n} of 3'], parols: ['Kumpleto na, lodi! The gate is open from your next run'], allfound: ['Kumpleto na, lodi! All 3 parols found. +100 pandesal'],
     ulan: ['Ulan, boy! The road is slippery', 'Basa ang daan! The road is slippery'], brownout: ['Ay, brownout! Pandesal counts double', 'Brownout na naman! Pandesal counts double'], parada: ['Parada! Libreng pandesal, boy!', 'Fiesta na! Pandesal everywhere!'],
     lolahot: ['Lola: “Ay, mainit pa! Ang galing mo, apo!”', 'Lola: “Salamat, apo! Ang bango!”'], lolawarm: ['Lola: “Pwede na \'to, apo. Kain tayo!”', 'Lola: “Salamat, apo! Magkape muna tayo.”'], lolacold: ['Lola: “Malamig na, apo, pero love pa rin kita!”', 'Lola: “Saan ka galing, apo? Painit natin!”'],
     mission: ['Ayos! Mission done: +{n} pandesal', 'Lodi! Mission done: +{n} pandesal'], poor: ['Kulang pa, boy!', 'Ipon muna, boy!'], bought: ['Sulit, boy!', 'Angas!', 'Bagay sa \'yo, lodi!'],
