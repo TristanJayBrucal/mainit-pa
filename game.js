@@ -127,8 +127,8 @@
   }
   const tried = {}; // opening a board also sends a best run that has not been sent yet
   async function netPost() {
-    if (key[0] === 's' || !save.name) return; const k = key, e = save.endless, b = save.bests[k], code = k === 'e' ? e.code : mine(), t = k === 'e' ? -e.far : b && b.t; if (!code) return; const tag = [t, save.name].join(); if ((save.sent = save.sent || {})[k] === tag) { canSave = true; return; }
-    try { await NET.send(k, save.name, t, code); save.sent[k] = tag; store(); canSave = true; } catch (x) { canSave = x && x.status === 403 ? false : null; }
+    if (key[0] === 's' || !save.name) return; const k = key, e = save.endless, b = save.bests[k], code = k === 'e' ? e.code : mine(), t = k === 'e' ? -e.far : b && b.t; if (!code) return; const tag = [t, save.name].join(); if ((save.sent = save.sent || {})[k] === tag) { canSave = true; return; } if (tried.now === k + tag) return; tried.now = k + tag;
+    try { await NET.send(k, save.name, t, code); save.sent[k] = tag; store(); canSave = true; } catch (x) { canSave = x && x.status === 403 ? false : null; } tried.now = '';
     if (mode === 'board' && k === key) board();
   }
   async function submit(id, code, name) { // true if saved
