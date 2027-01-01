@@ -240,7 +240,7 @@ const ART = (() => {
   const gapZ = (r, n) => r[n * 3 + 2] / 50;
   const eye = { x: 0, y: 4, z: -7, fov: 62, tilt: 0 }; let swing = 0;
   let party = 0, side = 0; const soft = q => q * q * (3 - 2 * q), walk = s => s.done && !s.W && side ? soft(side) * Math.max(0, -lola.position.z - 1.5 - s.z) : 0; // the last steps to Lola
-  const stage = { k: 'start', t: 0, y: 6, yaw: 0, hop: 0 }, show = (k, q = {}) => { if (k !== stage.k || q.again) { stage.t = 0; stage.y = 0; } Object.assign(stage, { k }, q); };
+  const stage = { k: 'start', t: 0, y: 6, yaw: 0, hop: 0, ox: 0, oy: 0, room: 1, side: 1 }, slide = { x: null, y: 0, r: 1, s: 1 }, show = (k, q = {}) => { if (k !== stage.k || q.again) { stage.t = 0; stage.y = 0; } Object.assign(stage, { k }, q); };
   const under = (z, t) => { let h = 0; for (const x of [-2, 0, 2]) h = Math.max(h, S.under(x, 40, z, t)); return h < -5 ? 0 : Math.min(h, 12); };
   function draw(o) {
     if (!ready) return; look = o; const { s, prev, al, dt, T, mode } = o, x = prev.x + (s.x - prev.x) * al + (s.done && !s.W ? soft(side) * (1.7 - s.x) : 0), y = prev.y + (s.y - prev.y) * al, z = prev.z + (s.z - prev.z) * al + walk(s), menu = mode === 'menu', shape = Math.max(0, Math.min(1, (1.15 - vw / vh) / .65)), tall = shape > .1, tt = o.going ? s.t - 1 + al : 0;
@@ -276,9 +276,10 @@ const ART = (() => {
     // camera: a poster shot of the bakery on the menu, then behind the runner
     if (menu) { swing = 0; eye.x = 0; eye.y = 4; eye.z = -7; const cast = stage.k === 'cast';
       if (stage.k === 'tour') { cam.position.set(Math.sin(T * .28) * 2.6, stage.y, -tz); cam.lookAt(Math.sin(T * .28 + .5) * 1.2, stage.y - (tall ? .4 : 2.2), -tz - 13); cam.fov = tall ? 70 : 56; }
-      else if (cast) { cam.position.set(0, 1.5, -(tall ? 6.2 : 5)); cam.lookAt(0, tall ? 1.15 : 1.12, 0); cam.fov = tall ? 40 : 34; }
+      else if (cast) { cam.position.set(0, 1.5, -(tall ? 3.2 / Math.max(.3, slide.r) : 5 / Math.max(.45, Math.min(1, slide.s * vw / vh / .8)))); cam.lookAt(0, tall ? 1.15 : 1.12, 0); cam.fov = tall ? 40 : 34; }
       else { const a = o.still ? 0 : Math.sin(T * .3) * .5; cam.position.set(1.8 + a, 2.6, -(tall ? 11 : 9)); cam.lookAt(-.1, tall ? 1.6 : 2.5, 8); cam.fov = tall ? 66 : 50; }
-      const low = cast ? .25 : .27; if (stage.bare) cam.clearViewOffset(); else if (tall) cam.setViewOffset(vw, vh, 0, vh * low, vw, vh); else cam.setViewOffset(vw, vh, -Math.min(vw * .22, 230), 0, vw, vh); }
+      { const k = slide.x === null ? 1 : 1 - Math.exp(-dt * 9), to = [stage.ox, stage.oy, stage.room, stage.side]; ['x', 'y', 'r', 's'].forEach((q, i) => { slide[q] = slide[q] === undefined || slide[q] === null ? to[i] : slide[q] + (to[i] - slide[q]) * k; }); } // the picture moves over to the part of the screen the sign leaves free
+      if (stage.bare) cam.clearViewOffset(); else cam.setViewOffset(vw, vh, -slide.x, slide.y, vw, vh); }
     else {
       if (cam.view) cam.clearViewOffset(); swing = Math.min(1, swing + dt * 2.2); eye.rear = (eye.rear || 0) + ((s.vz < -2 ? 1 : 0) - (eye.rear || 0)) * (1 - Math.exp(-dt * 4)); /* running back: step away and up, to see what is behind */ const roof = S.solids.some(q => q.k === 'hall' && y < q.top - 1 && z > q.z0 - 3.5 && z - 6.2 < q.z1); eye.low = (eye.low || 0) + ((roof ? 1 : 0) - (eye.low || 0)) * (1 - Math.exp(-dt * 9)); /* duck under the roof of a shortcut */ const back = (7.4 + shape * 1.3 + eye.rear * 4) * (1 - eye.low) + 5 * eye.low, up = (4.1 + shape * 1 + eye.rear * 1.6) * (1 - eye.low) + 2 * eye.low, k = (r) => 1 - Math.exp(-dt * r); if (s.dead === 0 && Math.abs(z - back - eye.z) > 16) { eye.x = x * .7; eye.y = y + up; eye.z = z - back; }
       if (!s.dead) { eye.x += (Math.max(-3.6, Math.min(3.6, x * .72)) - eye.x) * k(9); eye.z += (z - back - eye.z) * k(16); if (roof) eye.y = Math.min(eye.y, y + up); eye.y += (Math.max(y, h > -9 ? Math.min(y, h + 1.2) : y - 1) + up - eye.y) * k(y + up < eye.y ? 6 : 5); } eye.fov += (62 + shape * 18 + (o.still ? 0 : Math.max(0, s.vz - 11) * .8) - eye.fov) * k(8); eye.tilt += ((o.still || !onWall ? 0 : -s.wall * .1) - eye.tilt) * k(8);

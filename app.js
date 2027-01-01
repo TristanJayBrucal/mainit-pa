@@ -8,6 +8,6 @@
   b.onclick = async () => { if (!ask) return; const a = ask; ask = null; a.prompt(); await a.userChoice; b.hidden = true; how.hidden = inApp(); };
   if (inApp() && matchMedia('(pointer:coarse)').matches) { // a swipe from the edge means "back" on many phones: pause instead of closing the game
     const hold = () => history.pushState({ game: 1 }, ''); hold();
-    addEventListener('popstate', () => { if (!$('menu').hidden) { history.back(); return; } hold(); const p = [...document.querySelectorAll('.panel')].find(q => !q.hidden); if (!p) $('bPause').click(); else { const q = p.id === 'result' || p.id === 'pause' ? p.querySelector('[data-go=menu]') : p.querySelector('[data-go=back]'); if (q) q.click(); } });
+    addEventListener('popstate', () => { if (!$('menu').hidden) { history.back(); return; } hold(); const p = [...document.querySelectorAll('.panel')].find(q => !q.hidden); if (!p) $('bPause').click(); else { const q = p.id === 'result' || p.id === 'pause' ? p.querySelector('[data-go=menu]') : p.querySelector('.head [data-go=back]'); if (q) q.click(); } });
   }
 }

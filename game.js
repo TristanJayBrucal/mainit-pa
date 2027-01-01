@@ -49,51 +49,72 @@
     prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
-  const PANELS = ['menu', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'quests', 'card', 'move', 'cast'];
+  const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces'], ROOT = ['menu', 'result', 'pause', 'play'];
+  let trail = ['menu'], castAt = null; // the way back from a screen opened from another one
+  const goBack = () => { trail.pop(); show(trail[trail.length - 1] || back); };
   function show(m) {
     if (m === 'menu' && drilling) { drilling = false; if (s.t) reset(); } document.body.classList.toggle('drill', drilling);
     document.body.classList.remove('party');
-    if (mode === 'cast' && m !== 'cast') ART.dress(save.wear); if (['menu', 'result', 'pause', 'cast'].includes(m)) back = m; if (m === 'menu') ART.show('start', { again: 1 }); if (m === 'cast') { ART.show('cast', { again: 1, yaw: 0 }); pickCast(save.wear.cast || 0); } if (m === 'closet' && back !== 'result' && back !== 'pause') ART.show('cast', { yaw: 0 }); if (m === 'pause') say('hinga', `Hinga muna, ${CAST.of(save.wear.cast).nick}. Your clock is stopped.`); mode = m; for (const id of PANELS) $(id).hidden = id !== m; const run = m === 'play' || m === 'pause'; $('hud').hidden = !run; $('pad').hidden = m !== 'play'; $('hint').classList.remove('on');
-    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') board(); if (m === 'closet') { asked = ''; closet(); } if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0);
+    if (ROOT.includes(m)) { trail = [m]; if (m !== 'play') back = m; } else { const i = trail.indexOf(m); if (i > -1) trail.length = i + 1; else trail.push(m); }
+    if (/^(cast|closet)$/.test(mode) && m !== mode) ART.dress(save.wear); if (m === 'menu') ART.show('start', { again: 1 }); if (m === 'cast') { ART.show('cast', { again: 1, yaw: 0 }); pickCast(castAt === null ? save.wear.cast || 0 : castAt); castAt = null; } if (m === 'closet' && back === 'menu') ART.show('cast', { yaw: 0 }); if (m === 'pause') say('hinga', `Pahinga muna, ${CAST.of(save.wear.cast).nick}. Your clock is stopped.`); if (m === 'closet' && mode === 'cast') { kind = 'shirt'; sel = ''; } mode = m; for (const id of PANELS) $(id).hidden = id !== m; const run = m === 'play' || m === 'pause'; $('hud').hidden = !run; $('pad').hidden = m !== 'play'; $('hint').classList.remove('on'); ART.stage.k === 'cast' && !/^(cast|closet|faces)$/.test(m) && ART.show('start', { again: 1 });
+    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') { bp = -1; board(); } if (m === 'closet') closet(); if (m === 'places') { pick = now(); places(); } if (m === 'faces') { fp = Math.floor(ci / faceN()); faces(); } if (m === 'more') menu(); if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0); coins(); fit(true);
   }
   const practice = () => { AUDIO.start(); if (!endless()) course(-1); drilling = true; lift(); reset(); show('play'); };
   $('bDrill').onclick = practice; $('bSkip').onclick = () => { save.drill = true; store(); play(); };
   function play() { if (endless() && !save.drill && !save.endless.runs) { practice(); return; } drilling = false; AUDIO.start(); lift(); reset(); show('play'); if (seed === 0 && save.runs % 4 === 0) AUDIO.play('rooster'); }
   // ---- choosing a runner: a live turntable
   let ci = 0; const owns = i => !CAST.list[i].price || save.owned.includes('cast' + i);
-  function pickCast(i, quiet) {
-    const n = CAST.list.length; ci = ((i % n) + n) % n; const c = CAST.list[ci]; ART.dress({ ...save.wear, cast: ci }); ART.stage.t = 0; say('cname', c.name); say('crole', c.role); castSays(c); asked = '';
-    const on = (save.wear.cast || 0) === ci; say('bCast', on ? 'Takbo!' : owns(ci) ? `Play as ${c.name}` : `Buy for ${n0(c.price)} pandesal`); say('cpurse', owns(ci) ? on ? 'This is your runner.' : 'Ready to run.' : `You have ${n0(save.bank)} pandesal.`);
-    $('cdots').textContent = ''; CAST.list.forEach((q, k) => { const e = document.createElement('i'); if (k === ci) e.className = 'on'; $('cdots').append(e); });
+  const runs1 = () => CAST.list.length, coins = () => { for (const e of document.querySelectorAll('[data-coins]')) e.textContent = n0(save.bank); };
+  function pickCast(i) {
+    const n = runs1(); ci = ((i % n) + n) % n; const c = CAST.list[ci], on = (save.wear.cast || 0) === ci, short = c.price - save.bank; ART.dress({ ...save.wear, cast: ci }); ART.stage.t = 0; say('cname', c.name); say('crole', c.role); castSays(c);
+    say('bCast', on ? 'Play' : owns(ci) ? `Select ${c.name}` : short > 0 ? `Need ${n0(short)} more pandesal` : `Buy for ${n0(c.price)} pandesal`); $('bCast').disabled = !on && !owns(ci) && short > 0;
+    say('cpurse', `${ci + 1} of ${n}. ${on ? 'This is your runner.' : owns(ci) ? 'Yours to use.' : `Costs ${n0(c.price)} pandesal.`}`); coins();
   }
   const castSays = c => { let q; do q = c.hello[Math.floor(Math.random() * c.hello.length)]; while (q === castSays.last && c.hello.length > 1); castSays.last = q; say('cquote', `“${q}”`); };
   $('castL').onclick = () => { pickCast(ci - 1); AUDIO.play('lane'); }; $('castR').onclick = () => { pickCast(ci + 1); AUDIO.play('lane'); };
   $('bCast').onclick = () => {
     const c = CAST.list[ci]; if ((save.wear.cast || 0) === ci) { play(); return; }
-    if (!owns(ci)) { if (save.bank < c.price) { say('cpurse', `${SLANG.say('poor')} You need ${n0(c.price - save.bank)} more pandesal.`); AUDIO.play('can'); return; } if (asked !== 'cast' + ci) { asked = 'cast' + ci; say('bCast', `Tap again to buy ${c.name}`); AUDIO.play('grab'); return; } save.bank -= c.price; save.owned.push('cast' + ci); AUDIO.play('buy'); buzz(30); } else AUDIO.play('check');
-    asked = ''; save.wear.cast = ci; SLANG.as(ci); store(); pickCast(ci); ART.stage.hop = 1; };
+    if (!owns(ci)) { if (save.bank < c.price) return; save.bank -= c.price; save.owned.push('cast' + ci); AUDIO.play('buy'); buzz(30); } else AUDIO.play('check');
+    save.wear.cast = ci; SLANG.as(ci); store(); pickCast(ci); ART.stage.hop = 1; };
+  $('bRandom').onclick = () => { const l = CAST.list.map((q, i) => i).filter(i => owns(i) && i !== ci); if (!l.length) return; const i = l[Math.floor(Math.random() * l.length)]; save.wear.cast = i; SLANG.as(i); store(); pickCast(i); ART.stage.hop = 1; AUDIO.play('check'); };
+  // every runner at once, a page at a time
+  let fp = 0; const faceN = () => document.body.classList.contains('flat') ? 12 : innerHeight < 620 ? 8 : 12;
+  const art = (kind, i) => { const W = kind === 'face' ? 8 : 6, H = kind === 'face' ? 4 : 4; return `background-image:url(img/${kind}.webp);background-size:${W * 100}% ${H * 100}%;background-position:${(i % W) / (W - 1) * 100}% ${Math.floor(i / W) / (H - 1) * 100}%`; };
+  const svg = (d, k = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${k}>${d}</svg>`, BUN = svg('<ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.500" rx="9" ry="6" fill="#f4bd6d"/>'), LOCK = svg('<path fill-rule="evenodd" d="M6 10V8a6 6 0 0 1 12 0v2h2v12H4V10zm3 0h6V8a3 3 0 0 0-6 0z"/>'), CHECK = svg('<path d="M4 12l6 6L20 6" fill="none" stroke="currentColor" stroke-width="4"/>');
+  // one thing to pick: a picture, its name and whether it is yours. state is on, have, sale or shut
+  const tile = (el, id, name, look, state, tag, chosen, tap) => { const b = document.createElement('button'), im = document.createElement('span'), t = document.createElement('b'), g = document.createElement('span'), w = document.createElement('span'); b.id = id; b.className = 'pic tile ' + state; im.className = 'im'; if (look[0] === '<') im.innerHTML = look; else im.style.cssText = look; t.textContent = name; g.className = 'tag ' + state; g.innerHTML = { on: CHECK, have: CHECK, sale: BUN, shut: LOCK }[state]; w.textContent = tag; g.append(w); b.append(im, t, g); b.setAttribute('aria-pressed', !!chosen); b.onclick = () => { tap(); const q = $(id); if (q) q.focus({ preventScroll: true }); }; el.append(b); };
+  const pager = (id, at, pages, go) => { const p = $(id), [a, t, b] = p.children; p.hidden = pages < 2; t.textContent = `${at + 1} of ${pages}`; a.disabled = at < 1; b.disabled = at > pages - 2; a.onclick = () => { go(at - 1); AUDIO.play('lane'); }; b.onclick = () => { go(at + 1); AUDIO.play('lane'); }; };
+  function faces() { const n = faceN(), pages = Math.ceil(runs1() / n), el = $('facelist'); fp = Math.min(fp, pages - 1); el.style.setProperty('--n', document.body.classList.contains('flat') ? 6 : 4); el.textContent = '';
+    CAST.list.slice(fp * n, fp * n + n).forEach((c, k) => { const i = fp * n + k, on = (save.wear.cast || 0) === i; tile(el, 'face' + i, c.name, art('face', i), on ? 'on' : owns(i) ? 'have' : 'sale', on ? 'Chosen' : owns(i) ? 'Yours' : n0(c.price), on, () => { castAt = i; show('cast'); }); }); pager('fpage', fp, pages, p => { fp = p; faces(); }); }
   // swiping the picture: on the menu it changes the place, here it turns the runner
   const swipe = (id, move, end) => { let p = null; $(id).addEventListener('pointerdown', e => { if (e.target === $(id)) p = { x: e.clientX, x0: e.clientX, id: e.pointerId }; }); addEventListener('pointermove', e => { if (p && e.pointerId === p.id) { move(e.clientX - p.x); p.x = e.clientX; } }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (p && e.pointerId === p.id) { const d = e.clientX - p.x0; p = null; if (k === 'pointerup' || Math.abs(d) > 40) end(d); } }); };
   swipe('cast', d => { ART.stage.yaw += d * .012; }, d => { if (Math.abs(d) < 8) { ART.stage.hop = 1; castSays(CAST.list[ci]); AUDIO.play('jump'); } });
-  $('strip').addEventListener('wheel', e => { if (!e.deltaX) $('strip').scrollLeft += e.deltaY; }, { passive: true });
-  const place = d => { const i = STRIP.findIndex(q => $(q).getAttribute('aria-pressed') === 'true'), n = STRIP.length; $(STRIP[((i < 0 ? 0 : i) + d + n) % n]).click(); };
+  // ---- choosing a place: arrows on the menu, or pictures with a Select button
+  const SPOT = { cMain: 0, cEndless: -1, cMarket: 1001, cBeach: 1004, cTerrace: 1002, cTerminal: 1005, cNight: 1003 }, NAMES = { cMain: 'Fiesta', cEndless: 'Endless', cDay: 'Today', cMarket: 'Palengke', cBeach: 'Beach', cTerrace: 'Terraces', cTerminal: 'Terminal', cNight: 'Night' };
+  const spot = id => id === 'cDay' ? daySeed(today()) : SPOT[id], now = () => endless() ? 'cEndless' : isDay() ? 'cDay' : STRIP.find(q => SPOT[q] === seed), go = id => { AUDIO.start(); const n = spot(id); if (seed !== n || rival) course(n); else ART.show('tour', { again: 1 }); };
+  let pick = 'cMain';
+  function places() { for (const id of STRIP) $(id).setAttribute('aria-pressed', id === pick); const n = spot(pick), b = save.bests[pick === 'cDay' ? 'd' + today() : 'c' + (n ? n - 1000 : 0)], m = medalOf(n);
+    say('plinfo', pick === 'cEndless' ? `Three lanes, power-ups and street dogs. ${save.endless.far ? `Your farthest is ${n0(save.endless.far)} m.` : 'How far can you run?'}` : pick === 'cDay' ? `A new course for everyone, every day.${b ? ` Your best is ${fmt(b.t)}.` : ''}` : BLURB[n] + (b ? ` Your best is ${fmt(b.t)}${m ? `, a ${MEDAL[m].toLowerCase()} medal` : ''}.` : '')); say('bPick', `Select ${NAMES[pick]}`); }
+  $('bPick').onclick = () => { go(pick); AUDIO.play('check'); show('menu'); ART.show('tour', { again: 1 }); };
+  const place = d => { const n = STRIP.length; go(STRIP[(STRIP.indexOf(now()) + d + n) % n]); AUDIO.play('lane'); };
+  $('placeL').onclick = () => place(-1); $('placeR').onclick = () => place(1);
   swipe('menu', () => {}, d => { if (Math.abs(d) > 45) place(d < 0 ? 1 : -1); });
   const say = (id, t) => { $(id).textContent = t; };
   function row(ul, name, time, me) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = name; b.textContent = time; li.append(a, b); if (me) li.className = 'me'; ul.append(li); }
   const TABS = [['cMain', 0], ['cMarket', 1001], ['cBeach', 1004], ['cTerrace', 1002], ['cTerminal', 1005], ['cNight', 1003]], STRIP = ['cMain', 'cEndless', 'cDay', 'cMarket', 'cBeach', 'cTerrace', 'cTerminal', 'cNight'];
-  let centred = ''; const centre = () => { const el = STRIP.map($).find(q => q.getAttribute('aria-pressed') === 'true'), k = $('strip'); if (!el || mode !== 'menu' || centred === el.id) return; centred = el.id; k.scrollTo({ left: el.offsetLeft - (k.clientWidth - el.offsetWidth) / 2, behavior: still ? 'auto' : 'smooth' }); };
   function menu() {
-    const ul = $('rivals'); ul.textContent = ''; say('bWho', CAST.of(save.wear.cast).name); requestAnimationFrame(centre); say('bQuest', `Missions ${doneToday()}/3`); document.body.classList.toggle('endless', endless()); $('cEndless').setAttribute('aria-pressed', endless()); say('dn', endless() ? 'Slide' : 'Back');
-    if (endless()) { for (const [id] of TABS) $(id).setAttribute('aria-pressed', false); $('cDay').setAttribute('aria-pressed', false); say('cDay', 'Today'); const e = save.endless; row(ul, 'Your farthest', e.far ? n0(e.far) + ' m' : 'No run yet'); if (NET && leader) row(ul, `This week: ${leader.me ? 'you lead!' : leader.name + ' leads'}`, n0(-leader.t) + ' m', leader.me); row(ul, 'Most pandesal in a run', e.most); row(ul, 'Pandesal to spend', n0(save.bank)); say('blurb', SLANG.say('endless')); return; }
+    const ul = $('rivals'); ul.textContent = ''; say('bWho', CAST.of(save.wear.cast).name); say('bQuest', `Missions ${doneToday()}/3`); coins(); { const i = now(); say('plname', key[0] === 's' ? "Friend's course" : NAMES[i]); say('plkind', `${STRIP.indexOf(i) + 1} of ${STRIP.length}. ${endless() ? 'No finish line' : isDay() ? 'New course every day' : 'Race to Lola'}`); } document.body.classList.toggle('endless', endless()); say('dn', endless() ? 'Slide' : 'Back');
+    if (endless()) { const e = save.endless; row(ul, 'Your farthest', e.far ? n0(e.far) + ' m' : 'No run yet'); if (NET && leader) row(ul, `This week: ${leader.me ? 'you lead!' : leader.name + ' leads'}`, n0(-leader.t) + ' m', leader.me); else row(ul, 'Most pandesal in a run', e.most); say('blurb', SLANG.say('endless')); return; }
     const b = best(), r = rival || nextRival(); if (r) row(ul, rival ? `${rival.name} challenged you` : !isDay() && PRIZE[r.id] ? `Beat ${r.name} for ${PRIZE[r.id]}` : b ? `Next to beat: ${r.name}` : `First to beat: ${r.name}`, fmt(r.t), !!rival); row(ul, 'Your best', b ? fmt(b.t) : 'No run yet');
-    const mt = medalTimes(seed, rivals[0] && rivals[0].t), got = medal(b && b.t, mt); if (mt && !isDay()) { if (got) row(ul, 'Medal', MEDAL[got]); } else if (mt) row(ul, got === 3 ? 'Medal' : got ? `${MEDAL[got]} medal. Next: ${MEDAL[got + 1]}` : 'Bronze medal', got === 3 ? 'Gold' : fmt(mt[got]));
+    const mt = medalTimes(seed, rivals[0] && rivals[0].t), got = medal(b && b.t, mt); if (mt && isDay()) row(ul, got === 3 ? 'Medal' : got ? `${MEDAL[got]} medal. Next: ${MEDAL[got + 1]}` : 'Bronze medal', got === 3 ? 'Gold' : fmt(mt[got]));
     if (isPlace(seed)) row(ul, 'Hidden parols', opened() ? 'Shortcut open' : `${found().filter(Boolean).length} of 3`); if (isDay() && key[0] === 'd') row(ul, 'Daily streak', streak() === 1 ? '1 day' : `${streak()} days`);
-    for (const [id, n] of TABS) { const el = $(id), m = medalOf(n); el.setAttribute('aria-pressed', seed === n); el.dataset.medal = m || ''; el.setAttribute('aria-label', TITLE[n] + (m ? `, ${MEDAL[m].toLowerCase()} medal` : '')); } $('cDay').setAttribute('aria-pressed', isDay()); say('cDay', isDay() && key[0] === 's' ? "Friend's course" : 'Today');
+    for (const [id, n] of TABS) { const el = $(id), m = medalOf(n); el.firstChild.dataset.medal = m || ''; el.setAttribute('aria-label', TITLE[n] + (m ? `, ${MEDAL[m].toLowerCase()} medal` : '')); } 
     say('blurb', isDay() ? (key[0] === 's' ? 'An earlier daily course, from your challenge.' : 'The same new course for everyone, until midnight in the Philippines.') : b && r ? SLANG.tease(r, 'wait') : BLURB[seed]);
   }
-  function fill(ul, max) { // fastest first, always keeping the player in sight
+  let bp = -1; // the page of the board; -1 is the one with the player on it
+  function fill(ul, max, paged) { // fastest first, always keeping the player in sight
     ul.textContent = ''; const b = endless() ? mineFar().far && { t: -mineFar().far } : best(), fmt = t => t < 0 ? n0(-t) + ' m' : sec(t), l = (endless() ? shared : others()).map(r => ({ n: r.name, t: r.t })); if (b) l.push({ n: save.name ? `${save.name} (you)` : 'You', t: b.t, me: 1 }); l.sort((x, y) => x.t - y.t); l.forEach((r, i) => { r.n = `${i + 1}. ${r.n}`; });
-    const i = l.findIndex(r => r.me), from = i < max ? 0 : i - max + 1; l.slice(from, from + max).forEach(r => row(ul, r.n, fmt(r.t), r.me));
+    const i = l.findIndex(r => r.me); if (paged) { const pages = Math.max(1, Math.ceil(l.length / max)), at = Math.min(pages - 1, bp < 0 ? Math.max(0, Math.floor(i / max)) : bp); ul.style.minHeight = pages > 1 ? max * 1.9 + 'em' : ''; l.slice(at * max, at * max + max).forEach(r => row(ul, r.n, fmt(r.t), r.me)); pager('bpage', at, pages, p => { bp = p; board(); }); return; } const from = i < max ? 0 : i - max + 1; l.slice(from, from + max).forEach(r => row(ul, r.n, fmt(r.t), r.me));
   }
 
   // ---- things to unlock
@@ -101,22 +122,24 @@
   const SHIRTS = [['Own clothes', 'Yours from the start', () => true], ['Basketball jersey', 'Beat Kuya Boyet', () => beat('boyet')], ['Barong', "Finish a daily course", () => save.days.length > 0], ['Salakot', 'Beat Ate Jen', () => beat('jen')], ['Red cap', 'Beat Mang Tomas', () => beat('tomas')], ['Fiesta king', 'Beat Tita Baby', () => beat('tita')], ['Night dancer', 'Win a medal on all 4 courses', () => [0, 1001, 1002, 1003].every(n => medalOf(n) > 0)], ['Kampeon', 'Win gold on all 4 courses', () => [0, 1001, 1002, 1003].every(n => medalOf(n) === 3)], ['Takbuhan shirt', 'Run 1,000 m in Endless', () => save.endless.far >= 1000], ...EXTRAS.SHIRTS.map(([n, c], i) => [n, c, () => save.owned.includes('shirt' + (i + 9))])];
   const TRAYS = [['Bilao', 'Yours from the start', () => true], ['Teal tray', 'Finish 3 runs', () => save.runs >= 3], ['Fiesta tray', 'Finish 3 different daily courses', () => save.days.length >= 3], ['Golden tray', 'Win gold on a daily course', () => !!save.gold], ['Parol tray', 'Find all 9 parols', () => ['c1', 'c2', 'c3'].every(k => (save.parols[k] || []).filter(Boolean).length === 3)], ['Streak tray', 'Keep a 5-day streak', () => save.streak.top >= 5], ['Basket tray', 'Collect 500 pandesal in Endless', () => save.endless.total >= 500], ...EXTRAS.TRAYS.map(([n, c], i) => [n, c, () => save.owned.includes('tray' + (i + 7))])];
   const all = [...SHIRTS.map((q, i) => ['shirt', i, ...q]), ...TRAYS.map((q, i) => ['tray', i, ...q])], fresh = () => all.filter(q => q[1] && typeof q[3] === 'string' && q[4]() && !save.seen.includes(q[0] + q[1]));
-  let asked = ''; // what the last tap offered to buy; a second tap buys it
   const n0 = v => v.toLocaleString('en-US'), buzz = p => { if (save.buzz) try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-  function buy(id, cost, got) {
-    if (save.bank < cost) { asked = ''; AUDIO.play('can'); closet(); say('purse', `${SLANG.say('poor')} You need ${n0(cost - save.bank)} more pandesal`); return; }
-    if (asked !== id) { asked = id; AUDIO.play('grab'); closet(); return; }
-    asked = ''; save.bank -= cost; got(); store(); AUDIO.play('buy'); buzz(30); closet(); say('purse', `${SLANG.say('bought')} ${n0(save.bank)} pandesal left`);
+  // the shop: pick a picture to see it on your runner and what it does, then one button buys or wears it
+  const UP = { magnet: ['Pulls pandesal to you when you pick it up in Endless.', svg('<ellipse cx="12" cy="13" rx="11" ry="7" fill="#a9713a"/><ellipse cx="12" cy="12" rx="9.5" ry="5.500" fill="#d6a066"/><path d="M4 12h16M6 9.500h12M6 14.500h12M9 7v10M15 7v10M12 6.500v11" stroke="#a9713a" fill="none"/>')], taho: ['Lets you smash through everything when you pick it up in Endless.', svg('<path d="M6 7h12l-1.500 15h-9z" fill="#fff"/><path d="M6.600 13h10.800l-.9 9h-9z" fill="#f3e2b8"/><path d="M6.300 10h11.400l-.3 3H6.600z" fill="#a8551c"/><circle cx="9" cy="9" r="1.500" fill="#3a1420"/><circle cx="12.500" cy="8.300" r="1.500" fill="#3a1420"/><circle cx="15.500" cy="9" r="1.500" fill="#3a1420"/><path d="M13 7l3-6" stroke="#d9342b" stroke-width="1.800"/>')], dash: ['Your dash comes back sooner in Endless.', svg('<path d="M14 1L4 14h6l-2 9 11-14h-7z" fill="#d9342b" stroke="#3a1420" stroke-width="1.500"/>')] };
+  let kind = 'up', sel = '', sp = 0; const perPage = () => document.body.classList.contains('flat') || innerHeight < 620 ? 3 : 6;
+  const goods = () => kind === 'up' ? EXTRAS.BOOSTS.map(([k, n, how]) => { const l = save.up[k] || 0, c = EXTRAS.PRICE[l]; return { id: 'up-' + k, n, look: UP[k][1], level: l, state: c ? 'sale' : 'have', cost: c, tag: c ? n0(c) : 'Max', text: `${UP[k][0]} Now: ${how(l).toLowerCase()}.${c ? ` Next: ${how(l + 1).toLowerCase()}.` : ''}`, buy: () => { save.up[k] = l + 1; } }; })
+    : all.filter(q => q[0] === kind).map(([, i, n, how, ok]) => { const open = ok(), id = kind + i, on = save.wear[kind] === i, sale = typeof how === 'number', wear = () => { save.wear[kind] = i; }; return { id, i, n, look: art(kind, i), state: on ? 'on' : open ? 'have' : sale ? 'sale' : 'shut', cost: how, tag: on ? kind === 'tray' ? 'In use' : 'Wearing' : open ? 'Yours' : sale ? n0(how) : 'Locked', text: on ? (kind === 'tray' ? 'You are using this tray now.' : 'You are wearing this now.') : open ? 'You own this. It is only for looks.' : sale ? 'A new look for your runner. It does not change your speed.' : `To unlock it: ${how[0].toLowerCase() + how.slice(1)}.`, wear, buy: () => { save.owned.push(id); wear(); } }; });
+  function closet(at) {
+    const l = goods(), n = perPage(), pages = Math.ceil(l.length / n); if (!l.some(q => q.id === sel)) sel = (l.find(q => q.state === 'on') || l[0]).id; sp = at === undefined ? Math.floor(l.findIndex(q => q.id === sel) / n) : at; coins();
+    for (const b of $('stabs').children) b.setAttribute('aria-pressed', b.dataset.k === kind); const el = $('goods'); el.textContent = '';
+    l.slice(sp * n, sp * n + n).forEach(q => tile(el, q.id, q.n, q.look, q.state, q.tag, q.id === sel, () => { sel = q.id; AUDIO.play('lane'); closet(sp); })); pager('spage', sp, pages, p => closet(p));
+    const q = l.find(q => q.id === sel), short = q.state === 'sale' ? q.cost - save.bank : 0; say('dname', q.level === undefined ? q.n : `${q.n}, level ${q.level} of 5`); say('dtext', q.text + (short > 0 ? ' Finish runs to earn pandesal.' : '')); const pp = $('dpips'); pp.hidden = q.level === undefined; pp.innerHTML = '<i></i>'.repeat(5); [...pp.children].forEach((e, i) => { e.className = i < q.level ? 'on' : ''; });
+    const b = $('bBuy'); b.disabled = q.state === 'on' || q.state === 'shut' || short > 0 || !q.cost && q.level !== undefined; say('bBuy', q.level !== undefined && !q.cost ? 'Fully upgraded' : q.state === 'on' ? kind === 'tray' ? 'In use' : 'Wearing' : q.state === 'have' ? kind === 'tray' ? 'Use this' : 'Wear this' : q.state === 'shut' ? 'Locked' : short > 0 ? `Need ${n0(short)} more pandesal` : `${q.level === undefined ? 'Buy' : 'Upgrade'} for ${n0(q.cost)} pandesal`);
+    b.onclick = () => { if (q.state === 'sale') { if (save.bank < q.cost) return; save.bank -= q.cost; q.buy(); AUDIO.play('buy'); buzz(30); } else if (q.wear) { q.wear(); AUDIO.play('check'); } store(); ART.stage.hop = 1; closet(sp); };
+    ART.dress(q.i === undefined ? save.wear : { ...save.wear, [kind]: q.i });
   }
-  function closet() {
-    const price = (id, c) => asked === id ? `Tap again to buy for ${n0(c)}` : `${n0(c)} pandesal`;
-    const tile = (el, id, name, text, on, off, tap) => { const b = document.createElement('button'), t = document.createElement('b'), h = document.createElement('span'); b.id = id; t.textContent = name; h.textContent = text; b.append(t, h); b.disabled = off; if (on !== null) b.setAttribute('aria-pressed', on); b.onclick = () => { tap(); const q = $(id); if (q) q.focus({ preventScroll: true }); }; el.append(b); };
-    say('purse', `You have ${n0(save.bank)} pandesal`); const bs = $('boosts'); bs.textContent = '';
-    for (const [k, n, how] of EXTRAS.BOOSTS) { const l = save.up[k] || 0, c = EXTRAS.PRICE[l], id = 'up-' + k; tile(bs, id, `${n}, level ${l}`, !c ? how(l) + ' (max)' : asked === id ? price(id, c) : `${how(l + 1)}: ${price(id, c)}`, null, !c, () => buy(id, c, () => { save.up[k] = l + 1; })); }
-    for (const [box, kind] of [['shirts', 'shirt'], ['trays', 'tray']]) { const el = $(box); el.textContent = ''; all.filter(q => q[0] === kind).forEach(([, i, n, how, ok]) => {
-      const open = ok(), id = kind + i, sale = typeof how === 'number', wear = () => { save.wear[kind] = i; store(); ART.dress(save.wear); };
-      tile(el, id, n, open ? (save.wear[kind] === i ? 'Wearing' : 'Tap to wear') : sale ? price(id, how) : how, save.wear[kind] === i, !open && !sale, () => { if (open) { asked = ''; wear(); AUDIO.play('check'); closet(); } else buy(id, how, () => { save.owned.push(id); wear(); }); }); }); }
-  }
+  for (const b of $('stabs').children) b.onclick = () => { kind = b.dataset.k; sel = ''; AUDIO.play('lane'); closet(); };
+  const tabs = (id, panes, then) => { const t = [...$(id).children], go = i => { t.forEach((b, k) => b.setAttribute('aria-pressed', k === i)); panes.forEach((p, k) => { $(p).hidden = k !== i; }); if (then) then(i); }; t.forEach((b, i) => { b.onclick = () => go(i); }); return go; };
+  const ftab = tabs('ftabs', ['fsend', 'fget'], () => say('fnote', '')), mtab = tabs('mtabs', ['mcopy', 'mload'], () => say('mvnote', ''));
 
   // ---- three missions a day, the same for everyone, new at midnight in the Philippines
   const quest = () => { const d = today(); if (save.quest.day !== d) save.quest = { day: d, n: [0, 0, 0], paid: [] }; return EXTRAS.missions(d); };
@@ -174,7 +197,7 @@
     say('bnote', !db ? SITE ? 'The open board is coming soon. These are the times on this device.' : 'Sign in to Claude to see shared times. These are the times on this device.' : key[0] === 's' ? 'This is an earlier course, so its shared board is closed.' : reach === 'slow' || reach === 'gone' ? "The shared leaderboard can't be reached right now. These are the times on this device." : canSave === false ? "Your time is saved on this device. Only the game's owner can add times to the shared board: use Race a friend to send them your run." : b && !b.code ? 'Your best is from an older version. Beat it to share it.' : !save.name ? 'Add your name to put your time on the board.' : canSave ? 'Your time is on the shared board.' : 'Shared times appear here as they are added.'); }
   for (const q of ['week', 'all']) $('sp-' + q).onclick = () => { span = q; canSave = null; netListen(); board(); };
   function board() { $('spans').hidden = !(NET && endless()); for (const q of ['week', 'all']) $('sp-' + q).setAttribute('aria-pressed', span === q); const ch = NET && endless() && span === 'week' && champ; $('champ').hidden = !(ch && ch.name); if (ch && ch.name) say('champ', ch.won || `Last week's champion: ${ch.name}, ${n0(ch.far)} m`);
-    if (NET && mode === 'board' && reach !== 'wait') { const w = reach; if (w === 'gone') netListen(); } if (NET && save.name && Date.now() - (tried[bk()] || 0) > 20000) { tried[bk()] = Date.now(); netPost(); } say('btitle', endless() ? span === 'week' ? `Endless contest, week ${week()}. New board every Monday.` : 'Endless, farthest run of all time' : isDay() ? (key[0] === 's' ? "Friend's course" : "Today's course") : TITLE[seed]); if (document.activeElement !== $('pname')) $('pname').value = save.name; fill($('blist'), 10); note(); }
+    if (NET && mode === 'board' && reach !== 'wait') { const w = reach; if (w === 'gone') netListen(); } if (NET && save.name && Date.now() - (tried[bk()] || 0) > 20000) { tried[bk()] = Date.now(); netPost(); } say('btitle', endless() ? span === 'week' ? `Endless contest, week ${week()}. New board every Monday.` : 'Endless, farthest run of all time' : isDay() ? (key[0] === 's' ? "Friend's course" : "Today's course") : TITLE[seed]); if (document.activeElement !== $('pname')) $('pname').value = save.name; fill($('blist'), document.body.classList.contains('flat') || innerHeight < 620 ? 4 : innerHeight < 800 ? 5 : 8, true); note(); }
   $('pname').addEventListener('change', () => { const v = $('pname').value.trim(); save.name = NET && v ? clean(v) : Array.from(v).slice(0, 14).join(''); store(); if (mode === 'board') board(); post(); });
 
   // ---- moving saved progress to another phone or to the game's new address
@@ -185,13 +208,13 @@
     } catch { return null; }
   }
   let sure = false;
-  function moving() { const t = packed(); $('mout').value = t; $('min').value = ''; sure = false; say('mvnote', ''); say('bMout', 'Copy my progress'); say('bMin', 'Load this progress'); }
+  function moving() { const t = packed(); $('mout').value = t; $('min').value = ''; sure = false; mtab(0); say('mvnote', ''); say('bMout', 'Copy my progress'); say('bMin', 'Load this progress'); }
   $('bMout').onclick = () => { const m = $('mout'), done = () => say('bMout', 'Copied'), hand = () => { m.focus(); m.select(); say('bMout', 'Press copy on the selected text'); }; try { navigator.clipboard.writeText(m.value).then(done, hand); } catch { hand(); } };
   $('bMin').onclick = () => { const v = unpack($('min').value); if (!v) { sure = false; say('mvnote', "That isn't a full progress text. Copy all of it and paste it again."); return; } if (!sure) { sure = true; say('bMin', 'Tap again to replace'); say('mvnote', `It holds ${n0(v.bank)} pandesal and ${n0(v.endless.far)} m in Endless. Loading it replaces the progress on this device.`); return; } save = { ...SAVE0, ...v, pid: save.pid, sent: {} }; store(); location.reload(); };
 
   // ---- challenges
   const share = () => { const r = lastRun && lastRun.key === key ? lastRun : null, b = save.bests[key]; let c = r, d = r && CODE.decode(r.code); if (b && b.code && (!r || b.t < r.t)) { c = b; d = CODE.decode(b.code); } return d ? { t: c.t, code: CODE.encode(d.inputs, d.course, save.name, d.open) } : null; };
-  function friend() { const q = share(); $('send').hidden = !q; $('nosend').hidden = !!q; if (q) { say('sendt', `Your run: ${fmt(q.t)}`); $('msg').value = `I ran Mainit Pa! 3D in ${fmt(q.t)} seconds. Can you beat my ghost?\n${LINK}#${q.code}\nIf my ghost doesn't show up, copy this whole message and paste it into "Race a friend" in the game.`; } say('fnote', ''); say('bCopy', 'Copy the challenge'); }
+  function friend() { ftab($('ftabs').children[1].getAttribute('aria-pressed') === 'true' ? 1 : 0); const q = share(); $('send').hidden = !q; $('nosend').hidden = !!q; if (q) { say('sendt', `Your run: ${fmt(q.t)}`); $('msg').value = `I ran Mainit Pa! 3D in ${fmt(q.t)} seconds. Can you beat my ghost?\n${LINK}#${q.code}\nIf my ghost doesn't show up, copy this whole message and paste it into "Race a friend" in the game.`; } say('fnote', ''); say('bCopy', 'Copy the challenge'); }
   $('bCopy').onclick = () => { const m = $('msg'), done = () => say('bCopy', 'Copied. Now send it'), hand = () => { m.focus(); m.select(); say('bCopy', 'Press copy on the selected text'); }; try { navigator.clipboard.writeText(m.value).then(done, hand); } catch { hand(); } };
   function challenge(text, add) {
     const d = CODE.decode(text); if (!d) { say('fnote', "That doesn't contain a full challenge. Copy the whole message your friend sent."); return false; } if (d.course && !isPlace(d.course) && !DAYS.some(q => q[0] === d.course)) { say('fnote', 'That challenge is for a course this version no longer has.'); return false; }
@@ -199,11 +222,11 @@
     rival = { ...r, id: 'friend' }; const l = save.friends[key] = (save.friends[key] || []).filter(c => { const o = runOf(c); return o && o.name !== r.name; }).concat(d.code).slice(-12); for (const k of Object.keys(save.friends)) if (k !== key && k[0] !== 'c' && Object.keys(save.friends).length > 10) delete save.friends[k]; save.friends[key] = l; store(); $('fcode').value = ''; reset();
     if (add) { say('fnote', 'Adding...'); submit('f-' + Array.from(r.name).map(c => c.codePointAt(0).toString(36)).join('-'), d.code, r.name).then(ok => say('fnote', ok ? `${r.name}'s ${fmt(r.t)} is on the shared board.` : `${r.name}'s ${fmt(r.t)} is on your own board. Only the game's owner can add to the shared one.`)); } return true;
   }
-  $('bRace').onclick = () => { if (challenge($('fcode').value)) show('menu'); }; $('bAdd').onclick = () => challenge($('fcode').value, true);
+  $('bRace').onclick = () => { if (challenge($('fcode').value)) { ftab(0); show('menu'); } }; $('bAdd').onclick = () => challenge($('fcode').value, true);
   const fromLink = () => { if (/^#mp1-/.test(location.hash) && challenge(location.hash)) show('menu'); };
 
   let lastCard = null, talk = '';
-  function finishEndless() { say('bAgain', 'Isa pa! (One more)');
+  function finishEndless() { say('bAgain', 'Isa pa! (Play again)');
     const e = save.endless, far = Math.floor(s.run), old = e.far; e.runs++; save.runs++; e.total += s.got; save.bank += s.got; bump('bread', s.got); bump('run', far); bump('total', far); e.most = Math.max(e.most, s.got); const wk = weekly(), top = far > wk.far, text = s.t < ENDLESS.LONG ? ENDLESS.encode(s.W.seed, s.up, keysRec) : '', code = text.length < 19000 && text || null; if (top) { wk.far = far; wk.code = code; } if (far > old) { e.far = far; e.code = code; } lastRun = null;
     const dogs = s.why === 'dogs'; say('verdict', SLANG.say(far > old && old ? 'record' : dogs ? 'dogs' : 'crash')); $('verdict').dataset.medal = ''; say('rtime', far + ' m'); say('rline', (talk = SLANG.say(dogs ? 'dogsLine' : 'crashLine')) + (far > old ? (old ? ` That beats your old best by ${far - old} m.` : ' That is the distance to beat.') : ` Your best is ${old} m.`));
     const got = fresh(); for (const q of got) save.seen.push(q[0] + q[1]); store(); $('got').hidden = !got.length; if (got.length) { say('got', `Unlocked: ${got.map(q => q[2]).join(', ')}. Find it in the Shop.`); AUDIO.play('unlock'); }
@@ -218,7 +241,7 @@
     say('verdict', SLANG.say(got3 > had ? ['', 'bronze', 'silver', 'gold'][got3] : s.t < HOT ? 'hot' : s.t < COLD ? 'warm' : 'cold')); const heat = prize || (s.t < HOT ? 'Still hot.' : s.t < COLD ? 'Lukewarm, but Lola ate it.' : 'Gone cold. Lola is reheating it.'), now = nextRival(); let line;
     if (was && s.t < was.t) line = now ? `You beat ${was.name}! Next up: ${now.name}, ${gap(s.t - now.t)} ahead.` : `You beat ${was.name}. Nobody is faster!`; else if (pb && old) line = `New best by ${gap(old.t - s.t)}.` + (was ? ` ${was.name} is ${gap(s.t - was.t)} ahead.` : ''); else if (old && !rival) line = `${gap(s.t - old.t)} off your best.`; else line = was ? `${was.name} was ${gap(s.t - was.t)} faster.` : '';
     const got = fresh(); for (const q of got) save.seen.push(q[0] + q[1]); store(); $('got').hidden = !got.length; if (got.length) { say('got', `Unlocked: ${got.map(q => q[2]).join(', ')}. Find it in the Shop.`); AUDIO.play('unlock'); }
-    say('rtime', fmt(s.t)); say('rline', heat + ' ' + line); $('tease').hidden = !was; if (was) say('tease', talk = SLANG.tease(was, s.t < was.t ? 'lose' : 'win')); const pay = 15 + 40 * Math.max(0, got3 - had); save.bank += pay; bump('finish'); if (isDay() && key[0] === 'd') bump('today'); if (isPlace(seed)) bump('place'); if (s.t < HOT) bump('parcel'); store(); fill($('rboard'), 5); row($('rboard'), 'Pandesal earned', '+' + (pay + won));
+    say('rtime', fmt(s.t)); say('rline', heat + ' ' + line); $('tease').hidden = !was; if (was) say('tease', talk = SLANG.tease(was, s.t < was.t ? 'lose' : 'win')); const pay = 15 + 40 * Math.max(0, got3 - had); save.bank += pay; bump('finish'); if (isDay() && key[0] === 'd') bump('today'); if (isPlace(seed)) bump('place'); if (s.t < HOT) bump('parcel'); store(); fill($('rboard'), 3); row($('rboard'), 'Pandesal earned', '+' + (pay + won));
     const where = isDay() ? 'Daily course' : TITLE[seed]; lastCard = { big: fmt(s.t), title: $('verdict').textContent, line: was ? talk : heat, where, say: `${fmt(s.t)} seconds (${where})` }; show('result'); if (pb) post();
   }
   function mute() { save.mute = !save.mute; AUDIO.mute(save.mute); store(); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); }
@@ -235,7 +258,7 @@
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) show('pause');
     } else if (!e.repeat) {
       const onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
-      if (e.code === 'Escape') { e.preventDefault(); if (mode === 'pause') show('play'); else show(back); }
+      if (e.code === 'Escape') { e.preventDefault(); if (mode === 'pause') show('play'); else goBack(); }
       else if (back === mode && (e.code === 'KeyR' || ((e.code === 'Enter' || e.code === 'Space') && !onButton))) { e.preventDefault(); if (mode === 'pause' && e.code !== 'KeyR') show('play'); else play(); }
     }
   });
@@ -251,7 +274,7 @@
   const held = (q, bit) => q.gap ? (q.gap--, 0) : q.n ? (q.n--, bit) : 0;
   const drop = () => { stick.id = null; touch.stick = 0; knob.style.transform = ''; base.classList.remove('on'); };
   const letGo = () => { drop(); fingers.clear(); tap = null; up.n = up.gap = dash.n = dash.gap = 0; };
-  const steer = e => { const dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.max(1, Math.hypot(dx, dy) / 40), rear = dy > 20 && dy > Math.abs(dx) * .5;
+  const steer = e => { const dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.max(1, Math.hypot(dx, dy) / (base.offsetWidth * .27)), rear = dy > 20 && dy > Math.abs(dx) * .5;
     knob.style.transform = `translate(${dx / l}px,${dy / l}px)`; touch.stick = (Math.abs(dx) > (rear ? Math.max(13, dy * .5) : 13) ? dx < 0 ? S.L : S.RT : 0) | (rear ? S.B : 0); };
   { const z = $('zone');
     z.addEventListener('pointerdown', e => { e.preventDefault(); try { z.setPointerCapture(e.pointerId); } catch {} if (mode === 'play' && !endless()) going = true;
@@ -271,6 +294,15 @@
   function lift() { for (const k in keys) keys[k] = false; letGo(); }
   const away = () => { lift(); if (mode === 'play' && going && !s.done) show('pause'); };
   addEventListener('blur', away); addEventListener('pagehide', away); addEventListener('game-lost', away); document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); AUDIO.band(false, 0); } else if (mode !== 'pause') AUDIO.band(true, mode === 'play' ? 0 : -1); });
+  // ---- fitting any screen: sizes come from the window, then shrink until the whole sign is on the screen
+  let fs = 17, fitOn = ''; const root = document.documentElement, clamp = (a, v, b) => Math.max(a, Math.min(b, v));
+  function shapeUp() { const W = innerWidth, H = innerHeight, tall = W <= H, flat = !tall && H < 560, c = document.body.classList; c.toggle('tallp', tall); c.toggle('flat', flat); const st = root.style; st.setProperty('--vh', H + 'px');
+    st.setProperty('--hf', clamp(13, Math.min(W, H) / (flat ? 24 : tall ? 25 : 42), 34) + 'px'); st.setProperty('--joy', Math.round(clamp(120, Math.min(W * (tall ? .38 : .3), H * .36), 210)) + 'px'); return clamp(13, tall ? Math.min(W / 22, H / 42) : flat ? Math.min(W / 42, H / 22) : Math.min(W / 46, H / 37), 46); }
+  function fit(again) { const p = $(mode); if (!p || !p.classList.contains('panel') || p.hidden) return; const g = p.firstElementChild; if (again || fitOn !== mode) { fs = shapeUp(); fitOn = mode; } root.style.setProperty('--f', fs + 'px');
+    const over = () => { const c = getComputedStyle(p); return g.offsetHeight > innerHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) + .5 || g.scrollWidth > g.clientWidth + 1; }; while (fs > 9 && over()) { fs -= .5; root.style.setProperty('--f', fs + 'px'); }
+    const q = g.getBoundingClientRect(), tall = innerWidth <= innerHeight; Object.assign(ART.stage, tall ? { ox: 0, oy: (innerHeight - q.top) / 2, room: q.top / innerHeight } : { ox: q.right / 2, oy: 0, room: 1, side: 1 - q.right / innerWidth }); }
+  { const eye = new MutationObserver(() => fit()); for (const id of PANELS) eye.observe($(id), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden'] }); }
+  let sized = 0; addEventListener('resize', () => { cancelAnimationFrame(sized); sized = requestAnimationFrame(() => { shapeUp(); if (mode === 'closet') closet(); if (mode === 'faces') faces(); if (mode === 'board') board(); fit(true); }); }); if (document.fonts) document.fonts.ready.then(() => fit(true)); shapeUp();
   { let wide = innerWidth > innerHeight; addEventListener('resize', () => { const w = innerWidth > innerHeight; if (w !== wide) { wide = w; if (document.body.classList.contains('touch')) away(); } }); } // turning the phone pauses the run
   for (const n of ['contextmenu', 'gesturestart', 'dblclick']) addEventListener(n, e => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
   // game controllers: left stick or d-pad, A to jump, any of B/X/shoulders to dash, Start to pause
@@ -279,13 +311,12 @@
     let g; try { g = [...navigator.getGamepads()].find(p => p && p.connected); } catch { return; } if (!g) { padBits = 0; return; }
     const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = g.axes[0] || 0, y = g.axes[1] || 0; padBits = (y < -.35 || b(12) ? S.F : 0) | (y > .5 || b(13) ? S.B : 0) | (x < -.35 || b(14) ? S.L : 0) | (x > .35 || b(15) ? S.RT : 0) | (b(0) ? S.J : 0) | (b(1) || b(2) || b(4) || b(5) || b(7) ? S.D : 0);
     const now = (b(0) ? 1 : 0) | (b(9) ? 2 : 0) | (b(3) ? 4 : 0), hit = now & ~padWas; padWas = now; if (padBits) { isTouch(false); device = 'pad'; }
-    if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === back) play(); else show(back); padBits = 0; }
+    if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === back) play(); else goBack(); padBits = 0; }
   }
   const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; v |= held(up, S.J) | held(dash, S.D); if (going && document.body.classList.contains('touch')) v |= v & S.B ? 0 : S.F; return v; };
   $('bPlay').onclick = $('bAgain').onclick = $('bRestart2').onclick = play; $('bRetry').onclick = () => { reset(); show('play'); }; $('bPause').onclick = () => show('pause'); $('bResume').onclick = () => { AUDIO.start(); show('play'); }; $('bMute').onclick = mute;
-  for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { AUDIO.start(); show(b.dataset.go === 'back' ? back : b.dataset.go); };
-  $('cEndless').onclick = () => { AUDIO.start(); if (!endless()) course(-1); };
-  for (const [id, n] of TABS) $(id).onclick = () => { AUDIO.start(); if (seed !== n || rival) course(n); else ART.show('tour', { again: 1 }); }; $('cDay').onclick = () => { AUDIO.start(); const d = daySeed(today()); if (seed !== d || rival) course(d); else ART.show('tour', { again: 1 }); };
+  for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { AUDIO.start(); b.dataset.go === 'back' ? goBack() : show(b.dataset.go); };
+  for (const id of STRIP) $(id).onclick = () => { pick = id; AUDIO.play('lane'); places(); };
   // ---- graphics level and full screen
   const GFX = ['auto', 'high', 'medium', 'low'], small = matchMedia('(pointer:coarse)').matches;
   const guess = () => typeof save.tier === 'number' ? save.tier : !small ? 3 : (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 3 ? 1 : 2;
@@ -323,7 +354,7 @@
     el.classList.remove('on'); d.on = 0; d.wait = 70; if (ok) { d.i++; d.got++; AUDIO.play('check'); toast(SLANG.say('drillok'), .9); if (d.i === DRILL.length) d.wait = 210; } else toast(SLANG.say('drillno'), 1);
   }
   function finishDrill() {
-    const first = !save.drill; save.drill = true; if (first) save.bank += 30; store(); say('verdict', SLANG.say('ready')); $('verdict').dataset.medal = ''; say('rtime', '5 of 5'); say('bAgain', 'Takbo!'); say('rline', 'You know every move. Next time the dogs are real, so how far can you go?'); $('tease').hidden = true; $('got').hidden = !first; if (first) say('got', '+30 pandesal for finishing the practice run'); $('rboard').textContent = ''; AUDIO.play('unlock'); show('result');
+    const first = !save.drill; save.drill = true; if (first) save.bank += 30; store(); say('verdict', SLANG.say('ready')); $('verdict').dataset.medal = ''; say('rtime', '5 of 5'); say('bAgain', 'Play'); say('rline', 'You know every move. Next time the dogs are real, so how far can you go?'); $('tease').hidden = true; $('got').hidden = !first; if (first) say('got', '+30 pandesal for finishing the practice run'); $('rboard').textContent = ''; AUDIO.play('unlock'); show('result');
   }
   // endless mode: a press is a change of lane, a jump, a slide or a dash
   function tickEndless() {
@@ -381,7 +412,7 @@
   }
   AUDIO.mute(save.mute); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); ART.onHit(k => AUDIO.play(k));
   if (window.THREE && ART.init(cv)) {
-    if (NET) document.body.classList.add('net'); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); course(0); show('menu'); fromLink(); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Takbo!'); requestAnimationFrame(frame);
+    if (NET) document.body.classList.add('net'); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); course(0); show('menu'); fromLink(); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
     const cl = window.claude; if (typeof HOME !== 'undefined') saver = { save: async ({ filename, data }) => { const f = new File([data], filename, { type: data.type }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f], text: $('cmsg').value }); } catch (e) { if (e.name !== 'AbortError') throw e; } return; } const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }; if (cl && cl.use) cl.use('downloads').then(d => { saver = d; }, () => {}); if (cl && cl.use) cl.use('db').then(d => { db = d; if (db) { listen(); } if (mode === 'board') note(); }, () => {});
   } else { for (const id of PANELS) $(id).hidden = id !== 'menu'; $('bPlay').disabled = true; say('bPlay', '3D could not start'); say('blurb', 'This browser could not start 3D graphics. Try another browser, or turn on hardware acceleration in its settings.'); }
 }

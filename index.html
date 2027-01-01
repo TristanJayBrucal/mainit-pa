@@ -4,113 +4,134 @@
 <meta name="description" content="Run hot pandesal to Lola through the barangay. Race rivals, dodge jeepneys and outrun the street dogs.">
 <meta property="og:title" content="Mainit Pa!"><meta property="og:description" content="Run hot pandesal to Lola through the barangay. Race rivals, dodge jeepneys and outrun the street dogs."><meta property="og:image" content="https://tristanjaybrucal.github.io/mainit-pa/icons/icon-512.png">
 <meta name="theme-color" content="#d9342b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
-:root{color-scheme:light;--red:#d9342b;--yel:#ffd23f;--ink:#3a1420;--paper:#fff6e0;--teal:#0d7f86}
+:root{color-scheme:light;--red:#d9342b;--deep:#a8201b;--yel:#ffd23f;--ink:#3a1420;--paper:#fff6e0;--teal:#0d7f86;--f:17px;--hf:16px;--joy:148px;--tap:44px;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden;background:#ffc79a;color:var(--ink);font:600 17px/1.4 "Barlow Semi Condensed","Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:#ffc79a;color:var(--ink);font:600 17px/1.35 "Barlow Semi Condensed","Arial Narrow",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1,h2,.big{font-family:"Rammetto One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
-button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:var(--tap)}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
-#hud{position:fixed;inset:0 0 auto;padding:10px 12px;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none}
-#clock{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:3px 12px 5px;min-width:150px}
-#time{font-size:32px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
-#heat{height:9px;border-radius:5px;background:#cbd8d6;overflow:hidden;margin-top:3px}
-#heat i{display:block;height:100%;width:100%;transform-origin:0 0;background:var(--red)}
-#delta{margin:2px auto 0;padding:3px 12px;border-radius:9px;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--teal);opacity:0;transition:opacity .25s;text-align:center}
-#delta.on{opacity:1}#delta.bad{background:var(--red)}
-#btns{display:flex;gap:6px;pointer-events:auto}
-#btns button{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:0 11px;font-size:15px}
-.panel{position:fixed;inset:0;display:flex;align-items:center;padding:16px clamp(16px,5vw,64px);overflow:auto;touch-action:auto}
-.sign{margin-block:auto;width:min(400px,100%);background:var(--red);color:#fff;border:4px solid var(--ink);border-radius:18px;padding:20px 22px;box-shadow:inset 0 0 0 4px var(--yel),0 8px 0 var(--ink)}
-h1{font-size:clamp(38px,9vw,52px);color:var(--yel)}
-h2{font-size:32px;color:var(--yel)}
-.sign p{margin:8px 0 12px}
-.go{width:100%;min-height:54px;margin-top:14px;border:3px solid var(--ink);border-radius:12px;background:var(--yel);color:var(--ink);font-size:21px;font-weight:700;box-shadow:0 4px 0 var(--ink)}
-.go:active{transform:translateY(4px);box-shadow:none}
-.go:focus-visible,.alt:focus-visible{outline-color:#fff}
-.alt{background:none;width:100%;color:#fff;text-decoration:underline;text-underline-offset:3px}
+svg{width:1.5em;height:1.5em;fill:currentColor;display:block;flex:none}
 ul{list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
-li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid #ffffff55}
-li.me{color:var(--yel);font-weight:700}
-#rtime{font-size:46px;color:#fff;margin-top:4px}
-.keys{font-size:15px}
+p{margin:0}
+/* while running. --hf and --joy are set in game.js from the size of the screen */
+#hud{position:fixed;inset:0 0 auto;padding:calc(.55em + var(--st)) calc(.7em + var(--sr)) 0 calc(.7em + var(--sl));display:flex;gap:.6em;align-items:flex-start;justify-content:space-between;pointer-events:none;font-size:var(--hf)}
+#clock{background:var(--paper);border:3px solid var(--ink);border-radius:.75em;padding:.15em .75em .3em;min-width:8.6em}
+#time{font-size:1.9em;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+#heat{height:.55em;border-radius:.3em;background:#cbd8d6;overflow:hidden;margin-top:3px}
+#heat i{display:block;height:100%;width:100%;transform-origin:0 0;background:var(--red)}
+body.endless #heat i{background:#0d7f86}
+#loot{display:flex;justify-content:space-between;gap:.6em;font-weight:700;margin-top:3px;white-space:nowrap}
+#delta{position:absolute;left:50%;top:calc(.7em + var(--st));transform:translateX(-50%);padding:.15em .7em;border-radius:.5em;font-size:1.25em;font-weight:700;font-variant-numeric:tabular-nums;color:#fff;background:var(--teal);opacity:0;transition:opacity .25s;text-align:center}
+#delta.on{opacity:1}#delta.bad{background:var(--red)}body.tallp #delta{top:calc(4.2em + var(--st))}
+#btns{display:flex;gap:.4em;pointer-events:auto}
+#btns button{background:var(--paper);border:3px solid var(--ink);border-radius:.75em;padding:0 .7em;font-size:.95em;font-weight:700}
 .touch #desk,body:not(.touch) #mob{display:none}
-#pad{position:fixed;inset:72px 0 0;touch-action:none}
+#pad{position:fixed;inset:calc(var(--hf)*4.4 + var(--st)) 0 0;touch-action:none}
 body:not(.touch) #pad{display:none}
 #zone{position:absolute;inset:0;touch-action:none}
 #stick,#knob{position:absolute;display:grid;place-items:center;border-radius:50%;border:3px solid var(--ink);font-style:normal;pointer-events:none}
-#stick{left:calc(50% - 74px);bottom:20px;width:148px;height:148px;background:#fff6e055}
+#stick{left:calc(50% - var(--joy)/2);bottom:calc(20px + var(--sb));width:var(--joy);height:var(--joy);background:#fff6e055;font-size:calc(var(--joy)*.108)}
+@media(min-aspect-ratio:1/1){#stick{left:max(14px + var(--sl),15vw)}}
 #stick.on{background:#fff6e088}
-#stick u{position:absolute;left:0;right:0;top:9px;text-align:center;text-decoration:none;font-size:15px;font-weight:700;line-height:1;color:var(--ink)}
-#stick u:last-child{top:auto;bottom:9px}
+#stick u{position:absolute;left:0;right:0;top:.55em;text-align:center;text-decoration:none;font-size:.95em;font-weight:700;line-height:1;color:var(--ink)}
+#stick u:last-child{top:auto;bottom:.55em}
 #stick.hit{background:#ffd23fcc}
-#knob small{font-size:12px;font-weight:600;line-height:1}
-@media(min-aspect-ratio:1/1){#stick{left:max(14px,15vw)}}
-#knob{z-index:1;width:72px;height:72px;background:#fff6e0;font-size:16px;line-height:1.1;align-content:center}
-.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:0 18px}
-.opts .alt{width:auto}
-.go:disabled{opacity:.7;cursor:default}
-.panel{touch-action:pan-y}
-@media(max-width:380px){.strip{margin-inline:-16px;padding-inline:16px}.strip button{flex-basis:98px;height:66px}#btns button{padding:0 8px}#clock{min-width:120px}#time{font-size:27px}.sign{padding:16px 16px 10px}}
-h3{font-size:18px;margin:12px 0 4px}
-.tabs,.two{display:flex;flex-wrap:wrap;gap:8px}
-.tabs{margin-top:10px;gap:6px}
-.tabs button{position:relative}
-[data-medal="1"]::after,[data-medal="2"]::after,[data-medal="3"]::after{content:"";display:inline-block;width:13px;height:13px;border-radius:50%;border:2px solid var(--ink);margin-left:6px;vertical-align:-1px;background:#c98346}
-[data-medal="2"]::after{background:#dfe5e8}[data-medal="3"]::after{background:#ffc531}
-h2[data-medal]::after{width:24px!important;height:24px!important;margin-left:10px!important}
-.tabs button{flex:1 1 28%!important}body.endless:not(.net) [data-go=board],body.endless #menu [data-go=friend],body.endless #result [data-go=friend],body:not(.endless) #loot{display:none}
-#loot{display:flex;justify-content:space-between;gap:10px;font-size:16px;font-weight:700;margin-top:3px;white-space:nowrap}
-@media(max-width:360px){#loot{font-size:14px;gap:6px}}
-body.endless #heat i{background:#0d7f86}
-.tabs button,.set{flex:1 1 112px;background:#a8201b;color:#fff;border-radius:10px;font-weight:700;padding:0 8px}
-.tabs button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
-.two .go{flex:1 1 150px;width:auto;margin-top:8px;font-size:18px;min-height:48px}
-label{display:block;margin-top:12px}
-input,textarea{width:100%;font-family:inherit;font-weight:600;font-size:17px;line-height:1.35;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:10px;padding:8px 10px;min-height:46px;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
-input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel)}
-#got{background:var(--yel);color:var(--ink);border-radius:10px;padding:7px 10px;font-weight:700}
-.wear{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin-top:8px}
-.wear button{background:#a8201b;color:#fff;border-radius:10px;padding:7px 10px;text-align:left;display:grid;font-size:15px;line-height:1.25}
-.wear b{font-size:16px}
-.wear button[aria-pressed=true]{background:var(--yel);color:var(--ink)}
-.wear button:disabled{background:#7d1a17;color:#ffd9cf;cursor:default}
-li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#mlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 0}#mlist span{white-space:normal;overflow:visible}#mlist i{grid-column:1/3;height:7px;border-radius:4px;background:var(--yel);min-width:4px}
-#cardpic{-webkit-touch-callout:default;pointer-events:auto;display:block;width:auto;max-width:100%;max-height:46vh;margin:8px auto;border-radius:10px;border:3px solid var(--ink)}
-#purse{font-weight:700}
-.strip{position:relative;display:flex;gap:8px;overflow-x:auto;margin:10px -22px 0;padding:3px 22px 6px;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}.strip::-webkit-scrollbar{display:none}
-.strip button{flex:0 0 112px;height:78px;border:3px solid var(--ink);border-radius:12px;background:#7d1a17 center/cover;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:flex-end;padding:0 0 3px 8px;box-shadow:inset 0 -34px 24px -12px #1d0a10dd;text-shadow:0 1px 3px #000}
-.strip button[aria-pressed=true]{border-color:var(--yel);outline:3px solid var(--yel);outline-offset:-1px}
-#cMain{background-image:url(img/cMain.webp)}#cEndless{background-image:url(img/cEndless.webp)}#cDay{background-image:url(img/cDay.webp)}#cMarket{background-image:url(img/cMarket.webp)}#cBeach{background-image:url(img/cBeach.webp)}#cTerrace{background-image:url(img/cTerrace.webp)}#cTerminal{background-image:url(img/cTerminal.webp)}#cNight{background-image:url(img/cNight.webp)}
-@media(max-height:520px) and (min-aspect-ratio:1/1){.strip{margin-block:4px 0;margin-inline:-18px 0;padding-inline:18px 4px}.strip button{height:58px;flex-basis:96px}.pair{margin-top:5px}#menu .opts{margin-top:2px}#cquote{min-height:1.4em}}
-.strip [data-medal]::after{margin-bottom:5px}
-.pair{margin-top:10px;flex-wrap:nowrap}.pair .set{flex:1 1 0}.pair .set:first-child{flex-grow:1.8}
-.pickrow{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center}.pickrow .set{flex:0 0 52px;min-height:52px;font-size:20px}.pickrow p{margin:2px 0 0!important}.pickrow h2{font-size:25px;white-space:nowrap}.pickrow p{font-size:16px;white-space:nowrap}
-#cdots{display:flex;justify-content:center;gap:7px;margin:9px 0 2px}#cdots i{width:9px;height:9px;border-radius:50%;background:#ffffff55}#cdots i.on{background:var(--yel)}
-#cquote{font-style:italic;font-weight:700;text-align:center;min-height:2.8em;display:grid;place-items:center;margin:4px 0!important}#cpurse{text-align:center;margin:0!important}
-#spans{margin:8px 0}#spans [aria-pressed=true]{background:#fff6e0;color:var(--ink)}#champ{font-weight:700;color:var(--yel)}
-body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{display:none}
-#tease{font-style:italic;font-weight:700}
-#hint{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);width:max-content;max-width:min(440px,88vw);background:var(--ink);color:#fff;border-radius:14px;padding:9px 18px;font-size:20px;font-weight:700;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
-@media(max-height:520px){#hint{top:28%}.opts{gap:0 12px}}
+#knob{z-index:1;width:48.6%;height:48.6%;background:#fff6e0;font-size:1em;line-height:1.1;align-content:center}
+#knob small{font-size:.75em;font-weight:600;line-height:1}
+#hint{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);width:max-content;max-width:min(22em,88vw);background:var(--ink);color:#fff;border-radius:.7em;padding:.45em .9em;font-size:calc(var(--hf)*1.2);font-weight:700;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
+body.flat #hint{top:28%}
 .party #hint{top:auto;bottom:9%}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
-@media(max-aspect-ratio:1/1){#menu,#cast{align-items:flex-end}#menu .sign{position:relative}#menu h1{position:absolute;left:4px;bottom:calc(100% + 8px);font-size:40px!important;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 5px 0 var(--ink)}#menu .sign{padding-top:10px;padding-bottom:8px}#menu .strip{margin-top:0}#menu .opts{gap:0 14px}#menu .opts .alt{font-size:15.5px}#menu .sign,#cast .sign{margin-block:auto 0;margin-inline:auto}#result,#pause{justify-content:center}}
-@media(max-height:520px) and (min-aspect-ratio:1/1){.panel{padding:10px clamp(12px,4vw,48px)}.sign{width:min(620px,100%);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-content:start;padding:14px 18px}.sign>*{grid-column:1}.sign>.opts{grid-column:1/-1}.sign>ul{grid-column:2;grid-row:1/span 6;align-self:center}.sign.one{display:block;width:min(560px,100%)}#pause .sign{width:min(400px,100%)}h1{font-size:36px}h2{font-size:26px}#rtime{font-size:38px}.sign p{margin:5px 0 7px}.keys{font-size:14px;line-height:1.3}.go{min-height:46px;margin-top:6px}#pad{inset-block-start:62px}#hud{padding-top:8px}}
-@media(max-height:620px) and (max-aspect-ratio:1/1){#menu h1{font-size:30px!important}.strip button{height:62px!important}h1{font-size:34px}li{padding:2px 0}.sign p{margin:5px 0 7px}.keys{font-size:14px;line-height:1.3}.go{min-height:48px;margin-top:8px}.sign{font-size:15.5px;padding:12px 16px 6px}.panel{padding:10px 12px}.opts{gap:0 12px}}
-@media(min-width:700px) and (min-height:900px){.sign{width:480px;font-size:20px}.keys{font-size:17px}#time{font-size:40px}#clock{min-width:180px}#btns button{font-size:18px;min-height:50px}}
-@media(min-width:1500px) and (min-height:850px){#hud{padding:18px 22px}#time{font-size:44px}#clock{min-width:200px}#btns button{font-size:19px;min-height:52px;padding:0 18px}.sign{width:460px;font-size:19px}.keys{font-size:17px}}
-#delta{position:absolute;left:50%;top:12px;transform:translateX(-50%);margin:0}
-@media(max-width:600px){#delta{top:78px}}
-@media(min-width:2400px){.sign,#hud{zoom:1.7}}
-@media(hover:hover) and (min-aspect-ratio:1/1) and (min-height:640px){.strip{flex-wrap:wrap;overflow:visible}.strip button{flex:1 1 21%;height:62px}}
-@media(max-height:520px) and (min-aspect-ratio:1/1){#menu .sign{display:block;width:min(392px,100%);padding:8px 18px 2px}#menu h1,#menu #blurb{display:none}#menu .strip{margin-top:0}#menu li{padding:3px 0}#menu .opts{gap:0 11px;white-space:nowrap}#menu .opts .alt{font-size:14.5px;padding:0}#cast .sign{width:min(370px,100%)}}
+/* every menu is one sign. All sizes follow --f, which fit() in game.js picks so that the whole sign is on the screen: nothing scrolls */
+.panel{position:fixed;inset:0;display:flex;align-items:center;overflow:hidden;padding:calc(var(--f)*.7 + var(--st)) calc(var(--f)*.7 + var(--sr)) calc(var(--f)*.9 + var(--sb)) calc(var(--f)*.7 + var(--sl))}
+.panel{justify-content:flex-start}
+.sign{font-size:var(--f);width:min(24em,100%);background:var(--red);color:#fff;border:.2em solid var(--ink);border-radius:1.1em;padding:.95em 1.05em;box-shadow:inset 0 0 0 .2em var(--yel),0 .4em 0 var(--ink)}
+.sign.wide{width:min(33em,100%)}
+body.tallp .panel{align-items:flex-end;justify-content:center}
+body.tallp .sign{width:min(25em,100%)}
+body:not(.tallp):not(.flat) .panel{padding-left:calc(var(--f)*2 + var(--sl))}
+.sign>*+*,.col>*+*{margin-top:.6em}
+h1{color:var(--yel);font-size:2.6em}
+h2{color:var(--yel);font-size:1.6em}
+h3{font-size:1.05em;margin:0}
+.head{display:flex;align-items:center;gap:.7em}.head h2{flex:1;font-size:1.45em}
+.ib{width:2.7em;height:2.7em;min-width:var(--tap);display:grid;place-items:center;background:var(--deep);border-radius:.7em;color:#fff;flex:none;padding:0}
+.ib svg{width:1.3em;height:1.3em}
+.coins{display:flex;align-items:center;gap:.35em;background:var(--ink);color:var(--yel);border-radius:2em;padding:.2em .8em .2em .4em;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.go{width:100%;min-height:max(2.7em,var(--tap));border:3px solid var(--ink);border-radius:.65em;background:var(--yel);color:var(--ink);font-size:1.2em;font-weight:700;box-shadow:0 .2em 0 var(--ink);padding:0 .5em;line-height:1.15}
+.go:active{transform:translateY(.2em);box-shadow:none}
+.go:disabled{background:#c98b80;box-shadow:none;cursor:default}
+.go:focus-visible,.sign button:focus-visible{outline-color:#fff}
+.set{background:var(--deep);color:#fff;border-radius:.65em;font-weight:700;padding:.2em .5em;min-height:max(2.6em,var(--tap));line-height:1.15}
+.set[aria-pressed=true],.seg [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.two{display:flex;flex-wrap:wrap;gap:.5em}.two>*{flex:1 1 40%}
+.two .go{font-size:1.05em}
+.seg{display:flex;background:var(--deep);border-radius:.7em;padding:3px;gap:3px}.seg button{flex:1;border-radius:.55em;background:none;color:#fff;font-weight:700;padding:0 .3em}
+li{display:flex;justify-content:space-between;gap:.6em;padding:.26em 0;border-top:1px solid #ffffff55}
+li.me{color:var(--yel);font-weight:700}
+li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.keys{font-size:.92em;line-height:1.3}
+/* icons with a word under them */
+.nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45em}
+.nav button{background:var(--deep);color:#fff;border-radius:.7em;display:grid;justify-items:center;align-content:center;gap:.1em;padding:.35em .1em;font-size:.92em;font-weight:700;line-height:1.1;min-height:max(3.5em,var(--tap));position:relative}
+.nav svg{color:var(--yel)}
+/* arrows either side of one thing */
+.picker{display:flex;align-items:center;gap:.6em;text-align:center}.picker>div{flex:1}.picker .arrow{flex:none;width:3.1em;height:3.1em;border-radius:50%;background:var(--yel);color:var(--ink);border:3px solid var(--ink);display:grid;place-items:center;padding:0;box-shadow:0 .2em 0 var(--ink)}.arrow:active{transform:translateY(.2em);box-shadow:none}
+.picker h2{font-size:1.5em;white-space:nowrap}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:.6em;font-weight:700}.pager button{background:var(--deep);color:#fff;border-radius:.65em;padding:0 .9em;font-weight:700;min-height:max(2.4em,var(--tap))}.pager button:disabled{opacity:.35;cursor:default}
+/* main menu */
+#blurb{text-align:center}#rivals li{padding:.3em 0}#rivals li:first-child{border:0}
+body.flat #blurb{display:none}
+body.tallp #menu h1{position:fixed;left:0;right:0;top:calc(var(--st) + var(--f)*1);text-align:center;font-size:calc(var(--f)*3);text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 5px 0 var(--ink)}
+body.flat #menu h1{display:none}
+/* pictures to pick from: places, runners and things in the shop */
+.grid{display:grid;gap:.5em;grid-template-columns:repeat(var(--n,4),1fr)}
+.pic{position:relative;display:block;text-align:left;padding:0;border:3px solid var(--ink);border-radius:.75em;background:#7d1a17 center/cover;color:#fff;font-weight:700;overflow:hidden}
+.pic[aria-pressed=true]{border-color:var(--yel);box-shadow:0 0 0 3px var(--yel)}
+.pic[aria-pressed=true]::before{content:"";position:absolute;z-index:1;right:.3em;top:.3em;width:1.5em;height:1.5em;border-radius:50%;background:var(--yel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' fill='none' stroke='%233a1420' stroke-width='4'/%3E%3C/svg%3E") center/70% no-repeat}
+#strip .pic{height:5.6em;--n:2}
+#strip .pic b{position:absolute;left:0;right:0;bottom:0;padding:1em .5em .2em;background:linear-gradient(#1d0a1000,#1d0a10dd 55%);line-height:1.1;text-shadow:0 1px 3px #000;display:block}
+#strip{--n:4}body.tallp #strip{--n:2}
+#plinfo{min-height:2.7em}body.flat #plinfo{min-height:0}body.flat #strip .pic{height:4.6em}
+.tile{display:grid;grid-template-rows:auto 1fr auto;background:#8d1c18;text-align:center;font-size:.92em;line-height:1.12}
+.tile .im{height:4.3em;background:#f6d9a8 center/contain no-repeat;display:grid;place-items:center;color:var(--ink)}.tile .im svg{width:3em;height:3em}
+.tile b{padding:.3em .2em .25em;display:grid;place-items:center;min-height:2.6em}
+.tile .tag{display:flex;align-items:center;justify-content:center;gap:.25em;padding:.18em .2em;background:#5f1210;font-weight:700;font-size:.94em;white-space:nowrap}.tile .tag svg{width:1.05em;height:1.05em}
+.tag.have{background:#1f7a4a!important}.tag.on{background:var(--yel)!important;color:var(--ink)}.tag.shut{color:#ffcfc4}
+.tile.shut .im{filter:saturate(.7) brightness(.85)}.pic.tile[aria-pressed=true]::before{display:none}.col+.col{margin-top:.6em}
+#detail{background:#5f1210;border-radius:.7em;padding:.5em .7em;min-height:5.3em}#detail b{font-size:1.1em;color:var(--yel)}
+.pips{display:flex;gap:.25em;margin:.3em 0}.pips i{flex:1;height:.5em;border-radius:.3em;background:#ffffff44}.pips i.on{background:var(--yel)}
+#facelist{--n:4}#facelist .im{height:4.6em}#facelist .tile b{min-height:1.9em}
+#crole{font-size:.95em}
+#cquote{font-style:italic;font-weight:700;text-align:center;min-height:2.7em;display:grid;place-items:center}body.flat #cquote{min-height:1.35em}
+#cpurse{text-align:center}
+/* medals */
+[data-medal="1"]::after,[data-medal="2"]::after,[data-medal="3"]::after{content:"";display:inline-block;width:.8em;height:.8em;border-radius:50%;border:2px solid var(--ink);margin-left:.35em;vertical-align:-.05em;background:#c98346}
+[data-medal="2"]::after{background:#dfe5e8}[data-medal="3"]::after{background:#ffc531}
+/* other signs */
+#rtime{font-size:2.7em;color:#fff;margin-top:.1em}#tease{font-style:italic;font-weight:700}
+#got{background:var(--yel);color:var(--ink);border-radius:.6em;padding:.3em .6em;font-weight:700}
+#champ{font-weight:700;color:var(--yel)}
+.namerow{display:flex;align-items:center;gap:.6em}.namerow input{flex:1}
+label{display:block}
+input,textarea{width:100%;font-family:inherit;font-weight:600;font-size:max(1em,16px);line-height:1.3;color:var(--ink);background:var(--paper);border:3px solid var(--ink);border-radius:.6em;padding:.35em .6em;min-height:var(--tap);resize:none;user-select:text;-webkit-user-select:text;touch-action:auto;display:block}
+input:focus-visible,textarea:focus-visible{outline:3px solid var(--yel)}
+#mlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:.5em 0}#mlist span{white-space:normal;overflow:visible}#mlist i{grid-column:1/3;height:.45em;border-radius:.25em;background:var(--yel);min-width:4px}
+#cardpic{-webkit-touch-callout:default;pointer-events:auto;display:block;width:auto;max-width:100%;height:calc(var(--vh,100vh) - var(--f)*21);min-height:110px;margin-inline:auto;border-radius:.6em;border:3px solid var(--ink)}
+/* short and wide, like a phone on its side: two columns */
+body.flat .sign{padding:.7em .9em}body.flat .sign>*+*,body.flat .col>*+*{margin-top:.45em}
+body.flat .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:1.1em;align-items:center}body.flat .cols .col+.col{margin-top:0}
+body.flat .sign.duo{width:min(37em,100%)}body.flat #menu .sign,body.flat #cast .sign{width:min(22em,62%)}body.flat .sign.wide{width:min(39em,100%)}
+body.flat #cardpic{height:calc(var(--vh,100vh) - var(--f)*5.5 - 50px)}body.flat #cmsg,body.flat #move .sign>p:not(.keys){display:none}
+body.endless:not(.net) #menu [data-go=board],body.endless:not(.net) #result [data-go=board],body.endless #more [data-go=friend],body.endless #card [data-go=friend],body:not(.endless) #loot{display:none}
+body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{display:none}
+#cMain{background-image:url(img/cMain.webp)}#cEndless{background-image:url(img/cEndless.webp)}#cDay{background-image:url(img/cDay.webp)}#cMarket{background-image:url(img/cMarket.webp)}#cBeach{background-image:url(img/cBeach.webp)}#cTerrace{background-image:url(img/cTerrace.webp)}#cTerminal{background-image:url(img/cTerminal.webp)}#cNight{background-image:url(img/cNight.webp)}
 </style></head>
 <body>
 <canvas id="c" role="img" aria-label="3D view of the barangay from behind the runner"></canvas>
@@ -123,76 +144,93 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
 <div id="hint" role="status"></div>
 <main class="panel" id="menu"><div class="sign">
   <h1>Mainit Pa!</h1>
-  <div class="strip" id="strip"><button id="cMain" aria-pressed="true">Fiesta</button><button id="cEndless" aria-pressed="false">Endless</button><button id="cDay" aria-pressed="false">Today</button><button id="cMarket" aria-pressed="false">Palengke</button><button id="cBeach" aria-pressed="false">Beach</button><button id="cTerrace" aria-pressed="false">Terraces</button><button id="cTerminal" aria-pressed="false">Terminal</button><button id="cNight" aria-pressed="false">Night</button></div>
-  <p id="blurb">Still hot! Run the morning pandesal across the barangay to Lola before it cools.</p>
+  <div class="picker"><button class="arrow" id="placeL" aria-label="Previous place"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><div aria-live="polite"><h2 id="plname"></h2><p id="plkind"></p></div><button class="arrow" id="placeR" aria-label="Next place"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button></div>
+  <p id="blurb"></p>
   <ul id="rivals"></ul>
   <button class="go" id="bPlay" disabled>Loading...</button>
-  <div class="two pair"><button class="set" data-go="cast">Runner: <span id="bWho">Totoy</span></button><button class="set" data-go="closet">Shop</button></div>
-  <div class="opts"><button class="alt" data-go="board">Leaderboard</button><button class="alt" data-go="friend">Race a friend</button><button class="alt" id="bQuest" data-go="quests">Missions</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bInstall" hidden>Install app</button></div>
+  <div class="nav"><button data-go="places"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v7H3zm10 0h8v7h-8zM3 13h8v7H3zm10 0h8v7h-8z"/></svg><span>Places</span></button><button data-go="cast"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4.5"/><path d="M3.5 22c0-5 3.5-8.5 8.5-8.500s8.5 3.5 8.5 8.500z"/></svg><span id="bWho">Runner</span></button><button data-go="closet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z" fill-rule="evenodd"/></svg><span>Shop</span></button><button data-go="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h4v4c0 3-2 5-4.6 5.300A5 5 0 0 1 13.5 15.700V18H17v4H7v-4h3.500v-2.300A5 5 0 0 1 7.6 13.300C5 13 3 11 3 8V4h4zm0 4.500H5.300V8c0 1.3.7 2.3 1.7 2.700zm10 0v4.200c1-.4 1.7-1.4 1.7-2.700V6.500z" fill-rule="evenodd"/></svg><span>Scores</span></button><button data-go="more"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="3.6" rx="1.8"/><rect x="3" y="10.2" width="18" height="3.6" rx="1.8"/><rect x="3" y="16.4" width="18" height="3.6" rx="1.8"/></svg><span>More</span></button></div>
 </div></main>
-<main class="panel" id="result" hidden><div class="sign">
+<main class="panel" id="places" hidden><div class="sign wide">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Choose a place</h2></div>
+  <div class="grid" id="strip"><button class="pic" id="cMain" aria-pressed="false"><b>Fiesta</b></button><button class="pic" id="cEndless" aria-pressed="false"><b>Endless</b></button><button class="pic" id="cDay" aria-pressed="false"><b>Today</b></button><button class="pic" id="cMarket" aria-pressed="false"><b>Palengke</b></button><button class="pic" id="cBeach" aria-pressed="false"><b>Beach</b></button><button class="pic" id="cTerrace" aria-pressed="false"><b>Terraces</b></button><button class="pic" id="cTerminal" aria-pressed="false"><b>Terminal</b></button><button class="pic" id="cNight" aria-pressed="false"><b>Night</b></button></div>
+  <p id="plinfo" aria-live="polite"></p>
+  <button class="go" id="bPick">Select</button>
+</div></main>
+<main class="panel" id="more" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>More</h2><div class="coins" aria-label="Your pandesal"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.5" rx="9" ry="6" fill="#f4bd6d"/><path d="M7 11.500q5-3 10 0" fill="none" stroke="#b56a28" stroke-width="1.8" stroke-linecap="round"/></svg><span data-coins>0</span></div></div>
+  <div class="two"><button class="set" id="bQuest" data-go="quests">Missions</button><button class="set" data-go="friend">Race a friend</button><button class="set" id="bDrill">Practice run</button><button class="set" data-go="help">How to play</button><button class="set" data-go="settings">Settings</button><button class="set" data-go="move">Move my progress</button></div>
+  <button class="go" id="bInstall" hidden>Install the app</button>
+</div></main>
+<main class="panel" id="result" hidden><div class="sign duo"><div class="cols"><div class="col">
   <h2 id="verdict"></h2><div class="big" id="rtime"></div><p id="rline"></p><p id="tease" hidden></p><p id="got" hidden></p>
-  <ul id="rboard"></ul>
-  <button class="go" id="bAgain">Isa pa! (One more)</button>
-  <div class="opts"><button class="alt" data-go="card">Score card</button><button class="alt" data-go="friend">Challenge a friend</button><button class="alt" data-go="board">Leaderboard</button><button class="alt" data-go="closet">Shop</button><button class="alt" data-go="menu">Menu</button></div>
+  </div><div class="col"><ul id="rboard"></ul>
+  <button class="go" id="bAgain">Isa pa! (Play again)</button></div></div>
+  <div class="nav"><button data-go="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 9h-3v10h-5v-6h-4v6H5V11H2z"/></svg><span>Menu</span></button><button data-go="closet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z" fill-rule="evenodd"/></svg><span>Shop</span></button><button data-go="board"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h4v4c0 3-2 5-4.6 5.300A5 5 0 0 1 13.5 15.700V18H17v4H7v-4h3.500v-2.300A5 5 0 0 1 7.6 13.300C5 13 3 11 3 8V4h4zm0 4.500H5.300V8c0 1.3.7 2.3 1.7 2.700zm10 0v4.200c1-.4 1.7-1.4 1.7-2.700V6.500z" fill-rule="evenodd"/></svg><span>Scores</span></button><button data-go="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3l8 8-8 8v-5c-6 0-9 2-12 6 0-7 4-12 12-12z"/></svg><span>Share</span></button></div>
 </div></main>
-<main class="panel" id="pause" hidden><div class="sign one">
-  <h2>Pahinga muna</h2><p id="hinga">Hinga muna, boy. Your clock is stopped.</p>
+<main class="panel" id="pause" hidden><div class="sign">
+  <h2>Paused</h2><p id="hinga">Hinga muna, boy. Your clock is stopped.</p>
   <button class="go" id="bResume">Keep running</button>
-  <div class="opts"><button class="alt" id="bRestart2">Restart</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bSkip">Skip the practice</button><button class="alt" data-go="menu">Menu</button></div>
+  <div class="nav"><button id="bRestart2"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-2.5-5.400M17.5 2.500v4.500H13"/></svg><span>Restart</span></button><button data-go="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10 2h4l.6 3 1.9 1.1 2.9-1 2 3.400L19.1 10.500v3l2.3 2-2 3.4-2.9-1L14.6 19l-.6 3h-4l-.6-3-1.9-1.1-2.9 1-2-3.4 2.3-2v-3l-2.3-2 2-3.4 2.9 1L9.4 5zm2 6.500a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></svg><span>Settings</span></button><button data-go="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l10 9h-3v10h-5v-6h-4v6H5V11H2z"/></svg><span>Menu</span></button></div>
+  <button class="set" id="bSkip" style="width:100%">Skip the practice</button>
 </div></main>
-<main class="panel" id="board" hidden><div class="sign one">
-  <h2>Leaderboard</h2><p id="btitle"></p>
-  <div class="two" id="spans" hidden><button class="set" id="sp-week" aria-pressed="true">This week</button><button class="set" id="sp-all" aria-pressed="false">All time</button></div><p id="champ" hidden></p>
-  <ul id="blist"></ul>
-  <label for="pname">Your name</label><input id="pname" maxlength="14" autocomplete="nickname" placeholder="Up to 14 letters">
-  <p class="keys" id="bnote" role="status"></p><p class="keys">Everyone who opens this game can see names and times on the shared board.</p>
-  <button class="go" data-go="back">Back</button>
+<main class="panel" id="board" hidden><div class="sign duo">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Leaderboard</h2></div>
+  <div class="cols"><div class="col"><p id="btitle"></p><div class="seg" id="spans" hidden><button id="sp-week" aria-pressed="true">This week</button><button id="sp-all" aria-pressed="false">All time</button></div><p id="champ" hidden></p>
+  <ul id="blist"></ul><div class="pager" id="bpage"><button data-d="-1">Previous</button><span></span><button data-d="1">Next</button></div></div><div class="col">
+  <div class="namerow"><label for="pname">Your name</label><input id="pname" maxlength="14" autocomplete="nickname" placeholder="Up to 14 letters"></div>
+  <p class="keys" id="bnote" role="status"></p><p class="keys">Everyone who plays can see the names and times here.</p></div></div>
 </div></main>
-<main class="panel" id="friend" hidden><div class="sign one">
-  <h2>Race a friend</h2>
-  <div id="send"><p><b id="sendt"></b>. Send it, and your friend races your ghost.</p><textarea id="msg" rows="2" readonly aria-label="Your challenge message"></textarea><button class="go" id="bCopy">Copy the challenge</button></div>
-  <p id="nosend">Finish a run on this course, then come back to send it as a challenge.</p>
-  <label for="fcode">Got a challenge? Paste the whole message</label><textarea id="fcode" rows="2"></textarea>
-  <div class="two"><button class="go" id="bRace">Race this ghost</button><button class="go" id="bAdd">Add to leaderboard</button></div>
+<main class="panel" id="friend" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Race a friend</h2></div>
+  <div class="seg" id="ftabs"><button aria-pressed="true">Send a challenge</button><button aria-pressed="false">I got one</button></div>
+  <div class="col" id="fsend"><div class="col" id="send"><p><b id="sendt"></b>. Send it, and your friend races your ghost.</p><textarea id="msg" rows="2" readonly aria-label="Your challenge message"></textarea><button class="go" id="bCopy">Copy the challenge</button></div>
+  <p id="nosend">Finish a run on this course first. Then you can send it to a friend as a challenge.</p></div>
+  <div class="col" id="fget" hidden><label for="fcode">Paste the whole message from your friend</label><textarea id="fcode" rows="2"></textarea>
+  <div class="two"><button class="go" id="bRace">Race this ghost</button><button class="set" id="bAdd">Add to my board</button></div></div>
   <p class="keys" id="fnote" role="status"></p>
-  <button class="alt" data-go="back">Back</button>
 </div></main>
-<main class="panel" id="cast" hidden><div class="sign one">
-  <div class="pickrow"><button class="set" id="castL" aria-label="Previous runner">&#9664;</button><div><h2 id="cname"></h2><p id="crole"></p></div><button class="set" id="castR" aria-label="Next runner">&#9654;</button></div>
-  <div id="cdots" aria-hidden="true"></div><p id="cquote" aria-live="polite"></p><p id="cpurse" aria-live="polite"></p>
+<main class="panel" id="cast" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Runner</h2><div class="coins" aria-label="Your pandesal"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.5" rx="9" ry="6" fill="#f4bd6d"/><path d="M7 11.500q5-3 10 0" fill="none" stroke="#b56a28" stroke-width="1.8" stroke-linecap="round"/></svg><span data-coins>0</span></div></div>
+  <div class="picker"><button class="arrow" id="castL" aria-label="Previous runner"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><div><h2 id="cname"></h2><p id="crole"></p></div><button class="arrow" id="castR" aria-label="Next runner"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></button></div>
+  <p id="cquote" aria-live="polite"></p><p id="cpurse" aria-live="polite"></p>
   <button class="go" id="bCast"></button>
-  <div class="opts"><button class="alt" data-go="closet">Change clothes</button><button class="alt" data-go="menu">Menu</button></div>
+  <div class="nav"><button id="bRandom"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-4-4a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg><span>Random</span></button><button data-go="faces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h8v7H3zm10 0h8v7h-8zM3 13h8v7H3zm10 0h8v7h-8z"/></svg><span>See all</span></button><button data-go="closet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V7a5 5 0 0 1 10 0v1h3l1 14H3L4 8zm2.5 0h5V7a2.5 2.5 0 0 0-5 0z" fill-rule="evenodd"/></svg><span>Clothes</span></button></div>
 </div></main>
-<main class="panel" id="closet" hidden><div class="sign one">
-  <h2>Tindahan</h2><p id="purse" aria-live="polite"></p><h3>Power-ups</h3><div class="wear" id="boosts"></div><h3>Shirts</h3><div class="wear" id="shirts"></div><h3>Trays</h3><div class="wear" id="trays"></div>
-  <button class="go" data-go="back">Back</button>
+<main class="panel" id="faces" hidden><div class="sign wide">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>All runners</h2><div class="coins" aria-label="Your pandesal"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.5" rx="9" ry="6" fill="#f4bd6d"/><path d="M7 11.500q5-3 10 0" fill="none" stroke="#b56a28" stroke-width="1.8" stroke-linecap="round"/></svg><span data-coins>0</span></div></div>
+  <div class="grid" id="facelist"></div><div class="pager" id="fpage"><button data-d="-1">Previous</button><span></span><button data-d="1">Next</button></div>
 </div></main>
-<main class="panel" id="quests" hidden><div class="sign one">
-  <h2>Missions</h2><ul id="mlist"></ul><p id="mnote"></p>
-  <button class="go" data-go="back">Back</button>
+<main class="panel" id="closet" hidden><div class="sign duo">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Shop</h2><div class="coins" aria-label="Your pandesal"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.5" rx="9" ry="6" fill="#f4bd6d"/><path d="M7 11.500q5-3 10 0" fill="none" stroke="#b56a28" stroke-width="1.8" stroke-linecap="round"/></svg><span data-coins>0</span></div></div>
+  <div class="seg" id="stabs"><button data-k="up">Power-ups</button><button data-k="shirt">Clothes</button><button data-k="tray">Trays</button></div>
+  <div class="cols"><div class="col"><div class="grid" id="goods" style="--n:3"></div><div class="pager" id="spage"><button data-d="-1">Previous</button><span></span><button data-d="1">Next</button></div></div>
+  <div class="col"><div id="detail" aria-live="polite"><b id="dname"></b><div class="pips" id="dpips"></div><p id="dtext"></p></div>
+  <button class="go" id="bBuy"></button></div></div>
 </div></main>
-<main class="panel" id="card" hidden><div class="sign one">
-  <h2>Score card</h2><img id="cardpic" alt=""><p id="cnote" aria-live="polite"></p><textarea id="cmsg" rows="4" readonly aria-label="Message to send with the picture"></textarea>
-  <div class="two"><button class="set" id="bSave" hidden>Save the picture</button><button class="set" id="bText">Copy the message</button></div>
-  <button class="go" data-go="back">Back</button>
+<main class="panel" id="quests" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Missions</h2><div class="coins" aria-label="Your pandesal"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="13" rx="10" ry="7.5" fill="#d98f43"/><ellipse cx="12" cy="11.5" rx="9" ry="6" fill="#f4bd6d"/><path d="M7 11.500q5-3 10 0" fill="none" stroke="#b56a28" stroke-width="1.8" stroke-linecap="round"/></svg><span data-coins>0</span></div></div><ul id="mlist"></ul><p id="mnote"></p>
 </div></main>
-<main class="panel" id="move" hidden><div class="sign one">
-  <h2>Move progress</h2><p>Take your pandesal, outfits, medals and best runs to another phone or browser.</p>
-  <label for="mout">1. On the old one, copy this text</label><textarea id="mout" rows="2" readonly></textarea><button class="set" id="bMout">Copy my progress</button>
-  <label for="min">2. On the new one, paste it here</label><textarea id="min" rows="2"></textarea><button class="set" id="bMin">Load this progress</button>
+<main class="panel" id="card" hidden><div class="sign duo">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Share</h2></div><div class="cols"><div class="col"><img id="cardpic" alt=""></div><div class="col"><p id="cnote" class="keys" aria-live="polite"></p><textarea id="cmsg" rows="2" readonly aria-label="Message to send with the picture"></textarea>
+  <div class="two"><button class="set" id="bSave" hidden>Save the picture</button><button class="set" id="bText">Copy the message</button><button class="set" data-go="friend">Challenge a friend</button></div></div></div>
+</div></main>
+<main class="panel" id="move" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Move progress</h2></div><p>Take your pandesal, outfits, medals and best runs to another phone or browser.</p>
+  <div class="seg" id="mtabs"><button aria-pressed="true">1. Copy here</button><button aria-pressed="false">2. Load there</button></div>
+  <div class="col" id="mcopy"><label for="mout">On the old one, copy this text</label><textarea id="mout" rows="2" readonly></textarea><button class="go" id="bMout">Copy my progress</button></div>
+  <div class="col" id="mload" hidden><label for="min">On the new one, paste it here</label><textarea id="min" rows="2"></textarea><button class="go" id="bMin">Load this progress</button></div>
   <p class="keys" id="mvnote" role="status"></p>
-  <button class="go" data-go="back">Back</button>
 </div></main>
-<main class="panel" id="settings" hidden><div class="sign one">
-  <h2>Settings</h2>
+<main class="panel" id="settings" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div>
   <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bFull" hidden>Full screen</button></div>
-  <div class="opts"><button class="alt" id="bDrill">Practice run</button><button class="alt" data-go="move">Move my progress</button></div>
+</div></main>
+<main class="panel" id="help" hidden><div class="sign">
+  <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>How to play</h2></div>
+  <p>Carry the hot pandesal to Lola before it cools. Every finished run earns pandesal to spend in the Shop.</p>
+  <p id="desk">W or Up runs, A/D or Left/Right steers, Space jumps, Shift or X dashes, R restarts. In the air, hold into a wall to run along it, then jump off. Game controllers work too.</p>
+  <p id="mob">One joystick does it all. Touch it to run and slide it to steer. Slide up to jump, tap twice to dash, and pull back to run back. Steer into a wall to run along it, then slide up to jump off.</p>
   <p class="keys" id="howInstall">To install the game, open your browser menu and choose "Add to Home screen" or "Install app".</p>
-  <h3>How to play</h3>
-  <p class="keys" id="desk">W or Up runs, A/D or Left/Right steers, Space jumps, Shift or X dashes, R restarts. In the air, hold into a wall to run along it, then jump off. Game controllers work too. The clock starts when you move.</p>
-  <p class="keys" id="mob">One joystick does it all. Touch it to run and slide it to steer. Slide up to jump, tap twice to dash, and pull back to run back. Steer into a wall to run along it, then slide up to jump off.</p>
-  <button class="go" data-go="back">Back</button>
 </div></main>
 <script src="vendor/three.min.js"></script>
 <script src="sim.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="cast.js"></script><script src="places.js"></script><script src="fx.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
