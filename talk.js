@@ -11,9 +11,9 @@ const TALK = (() => {
   }
   const busy = () => VOICE.busy() || !!now && now.ac.currentTime < now.end;
   const hush = () => { turn++; VOICE.hush(); if (now) { const { src, g, ac } = now, t = ac.currentTime; if (g) { g.gain.setTargetAtTime(0, t, .02); try { src.stop(t + .12); } catch (e) { } } now = null; } };
-  function speak(ac, dest, who, kind, text) {
+  function speak(ac, dest, who, kind, text, as) { // as: whose cartoon voice covers for a shared pack
     const me = ++turn, t = text.replace(/[“”]/g, ''); now = { ac, end: ac.currentTime + .7 };
-    const mine = () => me === turn, cartoon = () => { if (!mine()) return; turn++; now = null; VOICE.speak(ac, dest, who, text); }, late = setTimeout(cartoon, 700);
+    const mine = () => me === turn, cartoon = () => { if (!mine()) return; turn++; now = null; VOICE.speak(ac, dest, as || who, text); }, late = setTimeout(cartoon, 700);
     load(who, kind).then(p => { const q = p && p.list[t]; if (!q) throw 0; return ac.decodeAudioData(p.b.slice(p.at + q[0], p.at + q[0] + q[1])); }).then(a => {
       clearTimeout(late); if (!mine()) return; const src = ac.createBufferSource(), g = ac.createGain(); src.buffer = a; g.gain.value = 1.2; src.connect(g).connect(dest); src.start(); now = { ac, src, g, end: ac.currentTime + a.duration };
     }).catch(() => { clearTimeout(late); cartoon(); });

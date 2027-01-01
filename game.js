@@ -51,10 +51,11 @@
     prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
-  const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces', 'kid'], ROOT = ['menu', 'result', 'pause', 'play'];
+  const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces', 'kid', 'tale', 'story'], ROOT = ['menu', 'result', 'pause', 'play'];
   let trail = ['menu'], castAt = null; // the way back from a screen opened from another one
   const goBack = () => { trail.pop(); show(trail[trail.length - 1] || back); };
   function show(m) {
+    if (mode === 'story' && m !== 'story') STORY.close();
     if (m === 'menu' && drilling) { drilling = false; if (s.t) reset(); } document.body.classList.toggle('drill', drilling);
     document.body.classList.remove('party');
     if (ROOT.includes(m)) { trail = [m]; if (m !== 'play') back = m; } else { const i = trail.indexOf(m); if (i > -1) trail.length = i + 1; else trail.push(m); }
@@ -235,7 +236,15 @@
   const kids = () => { SLANG.kids(save.kid !== false); say('bKids', save.kid === false ? 'Turn kids mode on' : 'Turn kids mode off'); }, answer = k => { save.kid = k; store(); kids(); };
   const ctl = () => { const on = onTouch() || matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('stick', !arrows()); $('bCtl').hidden = $('bLand').hidden = !on; say('bCtl', 'Controls: ' + (arrows() ? 'arrows' : 'joystick')); say('bLand', 'Landing help: ' + (save.land === false ? 'off' : 'on')); say('mob', arrows() ? 'You run by yourself. Hold an arrow to steer. Tap the button to jump, and tap again to dash: a dash always goes straight. Pull your left thumb down to run back. Jump at a wall and hold the arrow toward it to run along it, then tap to jump off.' : 'One joystick does it all. Touch it to run and slide it to steer. Slide up to jump, tap twice to dash, and pull back to run back. Steer into a wall to run along it, then slide up to jump off.'); };
   $('bCtl').onclick = () => { letGo(); save.ctl = arrows() ? 'stick' : 'arrows'; save.learn = {}; store(); ctl(); fit(true); }; $('bLand').onclick = () => { save.land = save.land === false; store(); ctl(); };
-  $('bKids').onclick = () => answer(save.kid === false); $('bKidYes').onclick = () => { answer(true); show('menu'); }; $('bKidNo').onclick = () => { answer(false); show('menu'); };
+  $('bKids').onclick = () => answer(save.kid === false); $('bKidYes').onclick = () => { answer(true); hello(); }; $('bKidNo').onclick = () => { answer(false); hello(); };
+  // the opening story: once for everyone, and again from Settings
+  let isNew = false; const hello = () => { if (rival || save.story) show('menu'); else tale(true); };
+  function tale(first) {
+    isNew = first; save.story = 1; store(); AUDIO.start(); TALK.load('story', 'all'); if (mode === 'tale' || mode === 'kid') trail = ['menu']; if (mode !== 'story') show('story'); say('sGo', first ? 'Practice run' : 'Back'); say('sMenu', first ? 'Go to the menu' : 'Watch again');
+    STORY.open(ART.troupe(), { still, sound: k => AUDIO.play(k), tune: l => AUDIO.band(true, l), busy: () => TALK.busy(), speak: (text, as) => !!(save.voice && AUDIO.say('story', text, true, 'all', as)) });
+  }
+  const shut = () => { TALK.hush(); isNew ? show('menu') : goBack(); }; $('sGo').onclick = () => isNew ? practice() : shut(); $('sMenu').onclick = () => isNew ? shut() : tale(false); $('sSkip').onclick = shut;
+  $('story').onclick = e => { if (!e.target.closest('button')) STORY.next(); }; $('bTale').onclick = () => tale(false); $('bTaleGo').onclick = () => tale(!save.runs); $('bTaleNo').onclick = () => { save.story = 1; store(); show('menu'); };
 
   let lastCard = null, talk = '';
   function finishEndless() { say('bAgain', 'Isa pa! (Play again)');
@@ -271,7 +280,8 @@
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) show('pause');
     } else if (!e.repeat) {
       const onButton = document.activeElement && document.activeElement.tagName === 'BUTTON';
-      if (e.code === 'Escape') { e.preventDefault(); if (mode === 'pause') show('play'); else goBack(); }
+      if (mode === 'story') { if (e.code === 'Escape') { e.preventDefault(); $('sSkip').click(); } else if (!onButton && /^(Space|Enter|ArrowRight)$/.test(e.code)) { e.preventDefault(); STORY.next(); } }
+      else if (e.code === 'Escape') { e.preventDefault(); if (mode === 'pause') show('play'); else goBack(); }
       else if (back === mode && (e.code === 'KeyR' || ((e.code === 'Enter' || e.code === 'Space') && !onButton))) { e.preventDefault(); if (mode === 'pause' && e.code !== 'KeyR') show('play'); else play(); }
     }
   });
@@ -351,7 +361,7 @@
     let g; try { g = [...navigator.getGamepads()].find(p => p && p.connected); } catch { return; } if (!g) { padBits = 0; return; }
     const b = i => !!(g.buttons[i] && g.buttons[i].pressed), x = g.axes[0] || 0, y = g.axes[1] || 0; padBits = (y < -.35 || b(12) ? S.F : 0) | (y > .5 || b(13) ? S.B : 0) | (x < -.35 || b(14) ? S.L : 0) | (x > .35 || b(15) ? S.RT : 0) | (b(0) ? S.J : 0) | (b(1) || b(2) || b(4) || b(5) || b(7) ? S.D : 0);
     const now = (b(0) ? 1 : 0) | (b(9) ? 2 : 0) | (b(3) ? 4 : 0), hit = now & ~padWas; padWas = now; if (padBits) { isTouch(false); device = 'pad'; }
-    if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === back) play(); else goBack(); padBits = 0; }
+    if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === 'story') STORY.next(); else if (mode === back) play(); else goBack(); padBits = 0; }
   }
   const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; if (!onTouch()) { aim = null; return v | held(up, S.J) | held(dash, S.D); }
     if (act.soon) { act.soon--; if (s.gr) { act.soon = 0; press(up, 26); } } if (act.dash) { act.dash--; if (!s.dcd && !s.dsh && (s.gr || s.ad)) { act.dash = 0; press(dash, 4); } }
@@ -395,10 +405,10 @@
     if (!d.on) { d.on = 1; d.bad = d.shot = 0; d.t = s.t; const put = (k, l, z) => ENDLESS.add(W, k, l, s.z + z); d.obs = q[0] === 'over' || q[0] === 'smash' ? [-1, 0, 1].map(l => put('low', l, 26)) : q[0] === 'under' ? [-1, 0, 1].map(l => put('bar', l, 26)) : q[0] === 'dodge' ? [put('jeep', s.lane, 34)] : []; }
     el.textContent = document.body.classList.contains('touch') ? byTouch(q[0], q[1]) : device === 'pad' ? q[3] : q[2]; el.classList.add('on'); toastUntil = T + .2;
     if (q[0] === 'dodge') ok = d.obs[0].past && !d.bad; if (q[0] === 'smash' && d.shot && !d.bad && onTouch() && arrows()) ok = ok || d.obs[0].past; /* a double tap jumps first, so the dash may go over */ const missed = !ok && d.obs.length && d.obs[0].z + d.obs[0].d < s.z - 1; if (!ok && !missed) return;
-    el.classList.remove('on'); d.on = 0; d.wait = 70; if (ok) { d.i++; d.got++; AUDIO.play('check'); toast(SLANG.say('drillok'), .9); if (d.i === DRILL.length) d.wait = 210; } else toast(SLANG.say('drillno'), 1);
+    el.classList.remove('on'); d.on = 0; d.wait = 70; if (ok) { d.i++; d.got++; d.miss = 0; AUDIO.play('check'); toast(SLANG.say('drillok'), .9); } else { toast(SLANG.say('drillno'), 1); d.miss = (d.miss || 0) + 1; if (d.miss > 1) { d.miss = 0; d.i++; } } /* two tries at each move, so the practice stays short */ if (d.i === DRILL.length) d.wait = 210;
   }
   function finishDrill() {
-    const first = !save.drill; save.drill = true; if (first) save.bank += 30; store(); say('verdict', voice(SLANG.say('ready'), 1)); $('verdict').dataset.medal = ''; say('rtime', '5 of 5'); say('bAgain', 'Play'); say('rline', 'You know every move. Next time the dogs are real, so how far can you go?'); $('tease').hidden = true; $('got').hidden = !first; if (first) say('got', '+30 pandesal for finishing the practice run'); $('rboard').textContent = ''; AUDIO.play('unlock'); show('result');
+    const first = !save.drill; save.drill = true; if (first) save.bank += 30; store(); say('verdict', voice(SLANG.say('ready'), 1)); $('verdict').dataset.medal = ''; say('rtime', dr.got + ' of 5'); say('bAgain', 'Play'); say('rline', (dr.got > 4 ? 'You know every move. ' : 'You can practice again in More. ') + 'Next time the dogs are real, so how far can you go?'); $('tease').hidden = true; $('got').hidden = !first; if (first) say('got', '+30 pandesal for finishing the practice run'); $('rboard').textContent = ''; AUDIO.play('unlock'); show('result');
   }
   // endless mode: a press is a change of lane, a jump, a slide or a dash
   function tickEndless() {
@@ -446,6 +456,7 @@
   function frame(now) {
     const dt = Math.min(.1, (now - last) / 1000 || 0); last = now; if (mode !== 'pause') T += dt; gamepad();
     if (mode === 'play') { if (!s.done) { acc += dt; while (acc >= 1 / 60 && !s.done) { acc -= 1 / 60; tick(); } } else { acc = 0; prev = { x: s.x, y: s.y, z: s.z }; if (T > endAt && shot()) finish(); } if (endless() && s.dead && T > endAt && shot()) finishEndless(); lesson(); }
+    if (mode === 'story') { STORY.frame(dt, T); requestAnimationFrame(frame); return; }
     if (mode === 'menu' && ART.stage.k === 'start' && ART.stage.t > 7) ART.show('tour'); else if (mode === 'menu' && ART.stage.k === 'tour' && ART.stage.t > 50) ART.show('start');
     const scene = mode === 'play' || (back === 'pause' && mode !== 'menu') ? 'play' : back === 'result' ? 'result' : 'menu', frozen = back === 'pause' && mode !== 'play';
     const al = frozen ? 1 : going && !s.done ? acc * 60 : 1; shake = shake > .02 ? shake * .86 : 0;
@@ -456,7 +467,7 @@
   }
   AUDIO.mute(save.mute); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); ART.onHit(k => AUDIO.play(k));
   if (window.THREE && ART.init(cv)) {
-    if (NET) document.body.classList.add('net'); ctl(); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); kids(); course(0); show('menu'); fromLink(); if (save.kid === undefined) show('kid'); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
+    if (NET) document.body.classList.add('net'); ctl(); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); kids(); course(0); show('menu'); fromLink(); if (save.kid === undefined) show('kid'); else if (!save.story && !rival) show('tale'); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
     const cl = window.claude; if (typeof HOME !== 'undefined') saver = { save: async ({ filename, data }) => { const f = new File([data], filename, { type: data.type }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f], text: $('cmsg').value }); } catch (e) { if (e.name !== 'AbortError') throw e; } return; } const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }; if (cl && cl.use) cl.use('downloads').then(d => { saver = d; }, () => {}); if (cl && cl.use) cl.use('db').then(d => { db = d; if (db) { listen(); } if (mode === 'board') note(); }, () => {});
   } else { for (const id of PANELS) $(id).hidden = id !== 'menu'; $('bPlay').disabled = true; say('bPlay', '3D could not start'); say('blurb', 'This browser could not start 3D graphics. Try another browser, or turn on hardware acceleration in its settings.'); }
 }

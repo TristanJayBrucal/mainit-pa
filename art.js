@@ -346,5 +346,28 @@ const ART = (() => {
     FX.render(R, scene, cam, o.still || menu ? 0 : Math.max(0, Math.min(1, (s.vz - 13) / 14)));
     if (!menu && dt && auto) watch(dt);
   }
-  return { init, load, warm, dress, show, stage, look: setLook, quality, tier: () => tier, onTier: f => { onTier = f; }, draw, ghosts, burst, onHit: f => { hitSound = f; }, info: () => R.info.render };
+  // ---- the opening story (story.js) borrows the stage: its own scene under the same sky and lights, with the same people and shapes
+  function troupe() {
+    const sc = new THREE.Scene(); sc.background = scene.background; sc.fog = scene.fog;
+    const at = th => { setLook(th); Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 11, bottom: -9 }); sun.shadow.camera.updateProjectionMatrix(); };
+    return { ...kit, scene: sc, cam, sun, hemi, fog: scene.fog, sky, sky0, PIPE, bakery, mat, size: () => [vw, vh], look: at, tier: () => tier,
+      on() { sc.add(hemi, sun, sun.target, sky); }, off() { scene.add(hemi, sun, sun.target, sky); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 32, bottom: -20 }); sun.shadow.camera.updateProjectionMatrix(); setLook(); },
+      pose(p, st, ph, T, dt, lean = 0) { PK = dt ? 1 - Math.exp(-dt * 16) : 1; pose(p, st, ph, T, lean); },
+      plate(p, into) { const n = breads.length, was = p.plate; tray({ body: into, M: p.M, put: p.put }); breads.length = n; p.plate = was; return into.children[into.children.length - 1]; },
+      // a person whose head turns, with eyelids and a mouth that talks
+      actor(k, withTray) {
+        const p = person(k, false), Y = 1.46, head = new THREE.Group(); head.position.y = Y; for (const m of [...p.body.children]) if (m.isMesh) { const q = behead(m, Y); if (!q) continue; p.body.remove(m); m.geometry.dispose(); for (const [g, to] of q) { if (!g) continue; const w = new THREE.Mesh(g, m.material); w.castShadow = m.castShadow; w.userData = { ...m.userData }; if (to) w.position.y = -Y; (to ? head : p.body).add(w); } }
+        p.body.add(head); const lid = new THREE.Color(k.skin).multiplyScalar(.9), lids = new THREE.Group(), mouth = new THREE.Group(); for (const s of [-1, 1]) p.put(lids, SMOOTH, p.M(lid), s * .057, 1.629 - Y, -.1405, .034, .023, .0235); p.put(mouth, SMOOTH, p.M('#571c1e'), 0, 0, 0, .03, .026, .014); mouth.position.set(0, 1.541 - Y, -.151); head.add(lids, mouth);
+        if (withTray) { this.plate(p, p.body); p.plate = p.body.children[p.body.children.length - 1]; } Object.assign(p, { head, lids, mouth, skin: LEAN.bake(p.g, 'runner') }); return p;
+      },
+      bake: (g, loose) => LEAN.bake(g, 'runner', loose), M: c => FX.surface(new THREE.MeshLambertMaterial({ color: c }), 'body'),
+      draw(T, dt) { FX.T.value = T; cam.updateProjectionMatrix(); sky.position.set(cam.position.x * .9, 0, cam.position.z); if (sky0.flock) sky0.flock.move(); if (ready) FX.render(R, sc, cam, 0); }
+    };
+  }
+  function behead(m, Y) { // splits a body's mesh where the head begins. Every small shape stays whole
+    const g = m.geometry, P = g.attributes.position, I = g.index; if (!I) return null; const up = new Int32Array(P.count).map((_, i) => i), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }; for (let i = 0; i < I.count; i += 3) { const a = root(I.getX(i)); up[root(I.getX(i + 1))] = a; up[root(I.getX(i + 2))] = a; }
+    const sum = new Float32Array(P.count), n = new Uint16Array(P.count); for (let i = 0; i < P.count; i++) { const r = root(i); sum[r] += P.getY(i); n[r]++; } const part = top => { const at = new Int32Array(P.count).fill(-1), ix = [], keep = []; for (let i = 0; i < I.count; i++) { const v = I.getX(i), r = root(v); if (sum[r] / n[r] > Y + .035 !== top) continue; if (at[v] < 0) { at[v] = keep.length; keep.push(v); } ix.push(at[v]); } if (!ix.length) return null;
+      const q = new THREE.BufferGeometry(); for (const k in g.attributes) { const A = g.attributes[k], z = A.itemSize, d = new Float32Array(keep.length * z); keep.forEach((v, i) => { for (let j = 0; j < z; j++) d[i * z + j] = A.array[v * z + j]; }); q.setAttribute(k, new THREE.BufferAttribute(d, z)); } q.setIndex(ix); q.userData.own = true; return q; }; return [[part(false), false], [part(true), true]];
+  }
+  return { init, load, warm, dress, troupe, show, stage, look: setLook, quality, tier: () => tier, onTier: f => { onTier = f; }, draw, ghosts, burst, onHit: f => { hitSound = f; }, info: () => R.info.render };
 })();

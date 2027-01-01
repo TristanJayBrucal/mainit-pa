@@ -59,6 +59,20 @@ body.flat #hint{top:28%}
 .party #hint{top:auto;bottom:9%}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
+/* the opening story */
+#story{position:fixed;inset:0;--s:clamp(15px,min(4.5vw,3.3vh),24px);font-size:var(--s);touch-action:manipulation;user-select:none;-webkit-user-select:none;overflow:hidden}
+#sIris{position:absolute;inset:0;pointer-events:none}
+#sTop{position:absolute;left:calc(.8em + var(--sl));right:calc(.8em + var(--sr));top:calc(.7em + var(--st));display:flex;justify-content:space-between;align-items:center;gap:1em}#sTop[hidden]{display:none}
+#sSkip{min-height:44px;min-width:4.6em;padding:0 1em;border-radius:.7em;background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-weight:700}
+#sDots{display:flex;gap:.45em}#sDots i{width:.75em;height:.75em;border-radius:50%;background:#fff6e066;border:2px solid var(--ink)}#sDots .was{background:var(--paper)}#sDots .now{background:var(--yel);transform:scale(1.25)}
+#sCap{position:absolute;left:50%;bottom:calc(1.1em + var(--sb));width:min(25em,calc(100% - 1.6em));transform:translateX(-50%);background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:.9em;padding:.75em 1em .6em;box-shadow:0 .3em 0 var(--ink);line-height:1.25}#sCap[hidden]{display:none}#sCap.on{animation:cap .28s cubic-bezier(.2,1.5,.5,1)}
+#sCap p{margin:0}#sCap b{position:absolute;left:.8em;top:0;transform:translateY(-55%) rotate(-2deg);background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:.5em;padding:.05em .6em;font-size:.9em}#sSay{font-weight:700;font-size:1.22em}#sEn{font-size:1em;margin-top:.1em!important}
+#sFx span{position:absolute;transform:translate(-50%,-50%) rotate(-6deg);font-family:"Rammetto One","Arial Black",sans-serif;font-size:1.5em;white-space:nowrap;color:var(--yel);text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 4px 0 var(--ink);animation:word 1.5s both;pointer-events:none}#sFx .bang{font-size:2.9em;color:#fff;animation-duration:1.1s}
+#sEnd{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(1.6em + var(--st)) calc(1em + var(--sr)) calc(1.2em + var(--sb)) calc(1em + var(--sl));text-align:center}#sEnd[hidden]{display:none}
+#sEnd h1{font-size:min(3.6em,15vw,24vh);text-shadow:-3px -3px 0 var(--ink),3px -3px 0 var(--ink),-3px 3px 0 var(--ink),3px 3px 0 var(--ink),0 8px 0 var(--ink);animation:slam .45s cubic-bezier(.2,1.6,.4,1) both}#sEnd>div{width:min(22em,100%);background:var(--red);color:#fff;border:3px solid var(--ink);border-radius:1.1em;padding:.8em 1em 1em;box-shadow:inset 0 0 0 .18em var(--yel),0 .35em 0 var(--ink);animation:cap .35s .25s both}#sEnd p{margin:0 0 .6em;font-weight:700;font-size:1.1em}
+@keyframes cap{from{opacity:0;translate:0 1em}}@keyframes word{0%{opacity:0;scale:.3}12%{opacity:1;scale:1.15}22%{scale:1}75%{opacity:1}100%{opacity:0;translate:0 -1.2em}}@keyframes slam{from{opacity:0;scale:2.6;rotate:-8deg}}
+#sEnd .alt,#tale .alt{background:var(--paper)}@media(orientation:landscape){#sEnd .col{display:flex;gap:.6em}#sEnd .col>*{flex:1;margin:0!important}#sEnd>div{width:min(30em,100%);padding:.5em .8em .7em}}
+@media(prefers-reduced-motion:reduce){#story *{animation:none!important}}
 /* every menu is one sign. All sizes follow --f, which fit() in game.js picks so that the whole sign is on the screen: nothing scrolls */
 .panel{position:fixed;inset:0;display:flex;align-items:center;overflow:hidden;padding:calc(var(--f)*.7 + var(--st)) calc(var(--f)*.7 + var(--sr)) calc(var(--f)*.9 + var(--sb)) calc(var(--f)*.7 + var(--sl))}
 .panel{justify-content:flex-start}
@@ -236,7 +250,7 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
 </div></main>
 <main class="panel" id="settings" hidden><div class="sign">
   <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div>
-  <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bVoice">Turn voices off</button><button class="set" id="bKids">Turn kids mode off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bCtl" hidden>Controls: arrows</button><button class="set" id="bLand" hidden>Landing help: on</button><button class="set" id="bFull" hidden>Full screen</button></div>
+  <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bVoice">Turn voices off</button><button class="set" id="bKids">Turn kids mode off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bCtl" hidden>Controls: arrows</button><button class="set" id="bLand" hidden>Landing help: on</button><button class="set" id="bFull" hidden>Full screen</button><button class="set" id="bTale">Watch the story</button></div>
 </div></main>
 <main class="panel" id="kid" hidden><div class="sign">
   <h2>Is a kid playing?</h2>
@@ -244,6 +258,18 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
   <div class="col"><button class="go" id="bKidYes">Yes, kids mode</button><button class="go alt" id="bKidNo">No kids here</button></div>
   <p class="keys">You can change this later in More, then Settings.</p>
 </div></main>
+<main class="panel" id="tale" hidden><div class="sign">
+  <h2>New: the story</h2>
+  <p>See why everyone runs for hot pandesal. It takes 15 seconds.</p>
+  <div class="col"><button class="go" id="bTaleGo">Watch the story</button><button class="go alt" id="bTaleNo">Not now</button></div>
+  <p class="keys">You can watch it any time in More, then Settings.</p>
+</div></main>
+<section id="story" hidden aria-label="The story">
+  <div id="sIris"></div><div id="sFx" aria-hidden="true"></div>
+  <div id="sTop"><div id="sDots" aria-hidden="true"></div><button id="sSkip">Skip</button></div>
+  <div id="sCap" aria-live="polite" hidden><b id="sWho"></b><p id="sSay"></p><p id="sEn"></p></div>
+  <div id="sEnd" hidden><h1>Mainit Pa!</h1><div><p>Run, before it gets cold!</p><div class="col"><button class="go" id="sGo">Practice run</button><button class="go alt" id="sMenu">Go to the menu</button></div></div></div>
+</section>
 <main class="panel" id="help" hidden><div class="sign">
   <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>How to play</h2></div>
   <p>Carry the hot pandesal to Lola before it cools. Every finished run earns pandesal to spend in the Shop.</p>
@@ -253,5 +279,5 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
 </div></main>
 <script src="vendor/three.min.js"></script>
 <script src="sim.js"></script><script src="tours.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="cast.js"></script><script src="wear.js"></script><script src="places.js"></script><script src="sights.js"></script><script src="scenes.js"></script><script src="fx.js"></script>
-<script src="lean.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="voice.js"></script><script src="talk.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
+<script src="lean.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="story.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="voice.js"></script><script src="talk.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
 </body></html>
