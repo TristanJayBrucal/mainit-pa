@@ -51,7 +51,7 @@
     prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
-  const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces'], ROOT = ['menu', 'result', 'pause', 'play'];
+  const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces', 'kid'], ROOT = ['menu', 'result', 'pause', 'play'];
   let trail = ['menu'], castAt = null; // the way back from a screen opened from another one
   const goBack = () => { trail.pop(); show(trail[trail.length - 1] || back); };
   function show(m) {
@@ -75,7 +75,7 @@
   // the runner says the slang out loud; the words on the screen are the same
   const warmUp = () => { if (!save.voice || save.mute) return; const id = CAST.of(save.wear.cast).id; TALK.load(id, 'run'); TALK.load(id === 'lola' ? 'ambo' : 'lola', 'fin'); }; // fetch this character's spoken lines before the run
   const voice = (t, cut, who, kind) => { if (save.voice) AUDIO.say(who || CAST.of(save.wear.cast).id, t, cut, kind); return t; };
-  const castSays = c => { let q; do q = c.hello[Math.floor(Math.random() * c.hello.length)]; while (q === castSays.last && c.hello.length > 1); castSays.last = q; say('cquote', `“${q}”`); voice(q, 1, c.id, 'hi'); };
+  const castSays = c => { let q; const l = SLANG.clean(c.hello); do q = l[Math.floor(Math.random() * l.length)]; while (q === castSays.last && l.length > 1); castSays.last = q; say('cquote', `“${q}”`); voice(q, 1, c.id, 'hi'); };
   $('castL').onclick = () => { pickCast(ci - 1); AUDIO.play('lane'); }; $('castR').onclick = () => { pickCast(ci + 1); AUDIO.play('lane'); };
   $('bCast').onclick = () => {
     const c = CAST.list[ci]; if ((save.wear.cast || 0) === ci) { play(); return; }
@@ -217,7 +217,7 @@
   let sure = false;
   function moving() { const t = packed(); $('mout').value = t; $('min').value = ''; sure = false; mtab(0); say('mvnote', ''); say('bMout', 'Copy my progress'); say('bMin', 'Load this progress'); }
   $('bMout').onclick = () => { const m = $('mout'), done = () => say('bMout', 'Copied'), hand = () => { m.focus(); m.select(); say('bMout', 'Press copy on the selected text'); }; try { navigator.clipboard.writeText(m.value).then(done, hand); } catch { hand(); } };
-  $('bMin').onclick = () => { const v = unpack($('min').value); if (!v) { sure = false; say('mvnote', "That isn't a full progress text. Copy all of it and paste it again."); return; } if (!sure) { sure = true; say('bMin', 'Tap again to replace'); say('mvnote', `It holds ${n0(v.bank)} pandesal and ${n0(v.endless.far)} m in Endless. Loading it replaces the progress on this device.`); return; } save = { ...SAVE0, ...v, pid: save.pid, sent: {} }; store(); location.reload(); };
+  $('bMin').onclick = () => { const v = unpack($('min').value); if (!v) { sure = false; say('mvnote', "That isn't a full progress text. Copy all of it and paste it again."); return; } if (!sure) { sure = true; say('bMin', 'Tap again to replace'); say('mvnote', `It holds ${n0(v.bank)} pandesal and ${n0(v.endless.far)} m in Endless. Loading it replaces the progress on this device.`); return; } save = { ...SAVE0, ...v, pid: save.pid, kid: save.kid, sent: {} }; store(); location.reload(); };
 
   // ---- challenges
   const share = () => { const r = lastRun && lastRun.key === key ? lastRun : null, b = save.bests[key]; let c = r, d = r && CODE.decode(r.code); if (b && b.code && (!r || b.t < r.t)) { c = b; d = CODE.decode(b.code); } return d ? { t: c.t, code: CODE.encode(d.inputs, d.course, save.name, d.open) } : null; };
@@ -231,6 +231,9 @@
   }
   $('bRace').onclick = () => { if (challenge($('fcode').value)) { ftab(0); show('menu'); } }; $('bAdd').onclick = () => challenge($('fcode').value, true);
   const fromLink = () => { if (/^#mp1-/.test(location.hash) && challenge(location.hash)) show('menu'); };
+  // kids mode: asked once, kept on this device only; until it is answered the rude lines stay out
+  const kids = () => { SLANG.kids(save.kid !== false); say('bKids', save.kid === false ? 'Turn kids mode on' : 'Turn kids mode off'); }, answer = k => { save.kid = k; store(); kids(); };
+  $('bKids').onclick = () => answer(save.kid === false); $('bKidYes').onclick = () => { answer(true); show('menu'); }; $('bKidNo').onclick = () => { answer(false); show('menu'); };
 
   let lastCard = null, talk = '';
   function finishEndless() { say('bAgain', 'Isa pa! (Play again)');
@@ -420,7 +423,7 @@
   }
   AUDIO.mute(save.mute); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); ART.onHit(k => AUDIO.play(k));
   if (window.THREE && ART.init(cv)) {
-    if (NET) document.body.classList.add('net'); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); course(0); show('menu'); fromLink(); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
+    if (NET) document.body.classList.add('net'); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); kids(); course(0); show('menu'); fromLink(); if (save.kid === undefined) show('kid'); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
     const cl = window.claude; if (typeof HOME !== 'undefined') saver = { save: async ({ filename, data }) => { const f = new File([data], filename, { type: data.type }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f], text: $('cmsg').value }); } catch (e) { if (e.name !== 'AbortError') throw e; } return; } const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }; if (cl && cl.use) cl.use('downloads').then(d => { saver = d; }, () => {}); if (cl && cl.use) cl.use('db').then(d => { db = d; if (db) { listen(); } if (mode === 'board') note(); }, () => {});
   } else { for (const id of PANELS) $(id).hidden = id !== 'menu'; $('bPlay').disabled = true; say('bPlay', '3D could not start'); say('blurb', 'This browser could not start 3D graphics. Try another browser, or turn on hardware acceleration in its settings.'); }
 }

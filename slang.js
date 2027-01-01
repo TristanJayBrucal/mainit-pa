@@ -34,8 +34,11 @@ const SLANG = (() => {
     kap: [['Ayon sa ordinansa, bawal mabagal!', 'Barangay, handa na ba kayo?'], ['Tabi po, may meeting si Kap!'], ['Hoy, overspeeding ka!'], ['Ipatatawag kita sa barangay!', 'Boto mo, Kap mabilis!'], ['Bibigyan kita ng barangay clearance!', 'Aba, tanod material ka!']],
     friend: [['Kaya mo ba \'to?', 'Laban na, boy!'], ['Babay, boy!'], ['Hoy, teka lang!'], ['Bawi ka na lang, boy!', 'Ez lang, boy!'], ['Isa pa nga! Rematch!', 'Chamba lang \'yan, boy!']]
   };
+  // kids mode leaves these out, on the screen and in the voice; it stays on until someone says no kid is playing
+  const RUDE = /yawa|nakanto|uholol|tado|esmeringhoy|shunga/i; let kid = true;
+  const clean = l => { const q = kid ? l.filter(t => !RUDE.test(t)) : l; return q.length ? q : ['Naku po!']; };
   const last = {}, pick = (k, l) => { let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === last[k]) i = (i + 1) % l.length; last[k] = i; return l[i]; };
   let me = CAST.of(0); const own = t => me.nick === 'boy' ? t : t.replace(/\bboy\b/g, me.nick); // the crowd calls each runner something else
-  const say = (k, n) => { const mine = me[k] && Math.random() < .6, t = own(k === 'close' && Math.random() < .4 ? L.close[0] : mine ? pick(me.id + k, me[k]) : pick(k, L[k])).replace('{n}', n); return me.id === 'lola' && /^lola/.test(k) ? t.replace('Lola:', 'Lolo:').replace(/\bapo\b/g, 'mahal') : t; }, tease = (r, when) => { const i = ['wait', 'pass', 'passed', 'win', 'lose'].indexOf(when); return `${r.name}: “${pick(r.name + i, (R[r.name === 'Kapitan' ? 'kap' : r.id] || R.friend)[i])}”`; }, as = i => { me = CAST.of(i); };
-  return { say, tease, as };
+  const say = (k, n) => { const mine = me[k] && Math.random() < .6, t = own(k === 'close' && Math.random() < .4 ? L.close[0] : mine ? pick(me.id + k, clean(me[k])) : pick(k, clean(L[k]))).replace('{n}', n); return me.id === 'lola' && /^lola/.test(k) ? t.replace('Lola:', 'Lolo:').replace(/\bapo\b/g, 'mahal') : t; }, tease = (r, when) => { const i = ['wait', 'pass', 'passed', 'win', 'lose'].indexOf(when); return `${r.name}: “${pick(r.name + i, (R[r.name === 'Kapitan' ? 'kap' : r.id] || R.friend)[i])}”`; }, as = i => { me = CAST.of(i); };
+  return { say, tease, as, clean, kids: on => { kid = on; } };
 })();
