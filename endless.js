@@ -1,7 +1,7 @@
 // Endless mode: three lanes, a road that never stops, and the street dogs behind you. Rules only, no drawing.
 // Metres and seconds, 60 ticks a second. x = sideways, y = up, z = distance run.
 const ENDLESS = (() => {
-  const LANE = 3.1, DT = 1 / 60, R = .35, PLACES = ['day', 'palengke', 'terrace', 'night'], STAGE = 480, TUNNEL = 40; // each place lasts STAGE metres and ends in a tunnel
+  const LANE = 3.1, DT = 1 / 60, R = .35, PLACES = ['day', 'beach', 'palengke', 'terminal', 'terrace', 'night'], STAGE = 480, TUNNEL = 40; // each place lasts STAGE metres and ends in a tunnel
   const pace = z => Math.min(25, 11.5 + z * .0058); // how fast the road goes at a distance
   const KINDS = { low: { h: 1.1, d: 1.2, w: 2.6 }, bar: { h: 1.15, d: .6, w: 2.9 }, jeep: { h: 2.6, d: 8, w: 2.7 }, ramp: { h: 2.6, d: 5.5, w: 2.5 }, coming: { h: 2.6, d: 7.4, w: 2.7 } };
   const LUCK = ['ulan', 'brownout', 'parada']; // surprise events: wet road, lights out, fiesta parade. At most one in each place, never in the first
@@ -13,7 +13,7 @@ const ENDLESS = (() => {
   }
   const add = (W, k, lane, z, more) => { const o = { id: W.id++, k, lane, x: lane * LANE, z, ...KINDS[k], look: Math.floor(W.rnd() * 6), ...more }; W.obs.push(o); return o; };
   const coins = (W, lane, z, n, y = .9, hop = 0) => { for (let i = 0; i < n; i++) { const a = n > 1 ? i / (n - 1) : .5; W.coins.push({ id: W.id++, x: lane * LANE, y: y + hop * 4 * a * (1 - a), z: z + i * 1.7 }); } };
-  const tunnel = z => { const k = (z + TUNNEL) % STAGE; return z > 100 && k < TUNNEL; }, place = z => PLACES[Math.floor((z + TUNNEL / 2) / STAGE) % 4];
+  const tunnel = z => { const k = (z + TUNNEL) % STAGE; return z > 100 && k < TUNNEL; }, place = z => PLACES[Math.floor((z + TUNNEL / 2) / STAGE) % 6];
   function row(W) { // // one stretch of road. At least one lane can always be passed, and there is always time to reach it
     if (W.drill) { W.z += 400; return; } // the practice run puts its own things on the road
     const { rnd } = W, z = W.z, v = pace(z), gap = v * (.95 + .35 * Math.exp(-z / 900)) + 3, n = W.row++, pick = l => l[Math.floor(rnd() * l.length)], lanes = [-1, 0, 1]; for (let i = 2; i; i--) { const j = Math.floor(rnd() * (i + 1)), q = lanes[i]; lanes[i] = lanes[j]; lanes[j] = q; } let len = 2;

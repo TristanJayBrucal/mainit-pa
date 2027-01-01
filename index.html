@@ -55,7 +55,7 @@ body:not(.touch) #pad{display:none}
 .opts .alt{width:auto}
 .go:disabled{opacity:.7;cursor:default}
 .panel{touch-action:pan-y}
-@media(max-width:380px){#btns button{padding:0 8px}#clock{min-width:120px}#time{font-size:27px}.sign{padding:16px 16px 10px}}
+@media(max-width:380px){.strip{margin-inline:-16px;padding-inline:16px}.strip button{flex-basis:98px;height:66px}#btns button{padding:0 8px}#clock{min-width:120px}#time{font-size:27px}.sign{padding:16px 16px 10px}}
 h3{font-size:18px;margin:12px 0 4px}
 .tabs,.two{display:flex;flex-wrap:wrap;gap:8px}
 .tabs{margin-top:10px;gap:6px}
@@ -83,6 +83,16 @@ li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #mlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:9px 0}#mlist span{white-space:normal;overflow:visible}#mlist i{grid-column:1/3;height:7px;border-radius:4px;background:var(--yel);min-width:4px}
 #cardpic{-webkit-touch-callout:default;pointer-events:auto;display:block;width:auto;max-width:100%;max-height:46vh;margin:8px auto;border-radius:10px;border:3px solid var(--ink)}
 #purse{font-weight:700}
+.strip{position:relative;display:flex;gap:8px;overflow-x:auto;margin:10px -22px 0;padding:3px 22px 6px;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}.strip::-webkit-scrollbar{display:none}
+.strip button{flex:0 0 112px;height:78px;border:3px solid var(--ink);border-radius:12px;background:#7d1a17 center/cover;color:#fff;font-weight:700;font-size:16px;display:flex;align-items:flex-end;padding:0 0 3px 8px;box-shadow:inset 0 -34px 24px -12px #1d0a10dd;text-shadow:0 1px 3px #000}
+.strip button[aria-pressed=true]{border-color:var(--yel);outline:3px solid var(--yel);outline-offset:-1px}
+#cMain{background-image:url(img/cMain.webp)}#cEndless{background-image:url(img/cEndless.webp)}#cDay{background-image:url(img/cDay.webp)}#cMarket{background-image:url(img/cMarket.webp)}#cBeach{background-image:url(img/cBeach.webp)}#cTerrace{background-image:url(img/cTerrace.webp)}#cTerminal{background-image:url(img/cTerminal.webp)}#cNight{background-image:url(img/cNight.webp)}
+@media(max-height:520px) and (min-aspect-ratio:1/1){.strip{margin-block:4px 0;margin-inline:-18px 0;padding-inline:18px 4px}.strip button{height:58px;flex-basis:96px}.pair{margin-top:5px}#menu .opts{margin-top:2px}#cquote{min-height:1.4em}}
+.strip [data-medal]::after{margin-bottom:5px}
+.pair{margin-top:10px;flex-wrap:nowrap}.pair .set{flex:1 1 0}.pair .set:first-child{flex-grow:1.8}
+.pickrow{display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:center}.pickrow .set{flex:0 0 52px;min-height:52px;font-size:20px}.pickrow p{margin:2px 0 0!important}.pickrow h2{font-size:25px;white-space:nowrap}.pickrow p{font-size:16px;white-space:nowrap}
+#cdots{display:flex;justify-content:center;gap:7px;margin:9px 0 2px}#cdots i{width:9px;height:9px;border-radius:50%;background:#ffffff55}#cdots i.on{background:var(--yel)}
+#cquote{font-style:italic;font-weight:700;text-align:center;min-height:2.8em;display:grid;place-items:center;margin:4px 0!important}#cpurse{text-align:center;margin:0!important}
 #spans{margin:8px 0}#spans [aria-pressed=true]{background:#fff6e0;color:var(--ink)}#champ{font-weight:700;color:var(--yel)}
 body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{display:none}
 #tease{font-style:italic;font-weight:700}
@@ -91,14 +101,16 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
 .party #hint{top:auto;bottom:9%}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){#hint{transition:none}}
-@media(max-aspect-ratio:1/1){#menu{align-items:flex-end}#menu .sign{margin-block:auto 0;margin-inline:auto}#result,#pause{justify-content:center}}
+@media(max-aspect-ratio:1/1){#menu,#cast{align-items:flex-end}#menu .sign{position:relative}#menu h1{position:absolute;left:4px;bottom:calc(100% + 8px);font-size:40px!important;text-shadow:-2px -2px 0 var(--ink),2px -2px 0 var(--ink),-2px 2px 0 var(--ink),2px 2px 0 var(--ink),0 5px 0 var(--ink)}#menu .sign{padding-top:10px;padding-bottom:8px}#menu .strip{margin-top:0}#menu .opts{gap:0 14px}#menu .opts .alt{font-size:15.5px}#menu .sign,#cast .sign{margin-block:auto 0;margin-inline:auto}#result,#pause{justify-content:center}}
 @media(max-height:520px) and (min-aspect-ratio:1/1){.panel{padding:10px clamp(12px,4vw,48px)}.sign{width:min(620px,100%);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:22px;align-content:start;padding:14px 18px}.sign>*{grid-column:1}.sign>.opts{grid-column:1/-1}.sign>ul{grid-column:2;grid-row:1/span 6;align-self:center}.sign.one{display:block;width:min(560px,100%)}#pause .sign{width:min(400px,100%)}h1{font-size:36px}h2{font-size:26px}#rtime{font-size:38px}.sign p{margin:5px 0 7px}.keys{font-size:14px;line-height:1.3}.go{min-height:46px;margin-top:6px}#pad{inset-block-start:62px}#hud{padding-top:8px}}
-@media(max-height:620px) and (max-aspect-ratio:1/1){h1{font-size:34px}li{padding:2px 0}.sign p{margin:5px 0 7px}.keys{font-size:14px;line-height:1.3}.go{min-height:48px;margin-top:8px}.sign{font-size:15.5px;padding:12px 16px 6px}.panel{padding:10px 12px}.opts{gap:0 12px}}
+@media(max-height:620px) and (max-aspect-ratio:1/1){#menu h1{font-size:30px!important}.strip button{height:62px!important}h1{font-size:34px}li{padding:2px 0}.sign p{margin:5px 0 7px}.keys{font-size:14px;line-height:1.3}.go{min-height:48px;margin-top:8px}.sign{font-size:15.5px;padding:12px 16px 6px}.panel{padding:10px 12px}.opts{gap:0 12px}}
 @media(min-width:700px) and (min-height:900px){.sign{width:480px;font-size:20px}.keys{font-size:17px}#time{font-size:40px}#clock{min-width:180px}#btns button{font-size:18px;min-height:50px}}
 @media(min-width:1500px) and (min-height:850px){#hud{padding:18px 22px}#time{font-size:44px}#clock{min-width:200px}#btns button{font-size:19px;min-height:52px;padding:0 18px}.sign{width:460px;font-size:19px}.keys{font-size:17px}}
 #delta{position:absolute;left:50%;top:12px;transform:translateX(-50%);margin:0}
 @media(max-width:600px){#delta{top:78px}}
 @media(min-width:2400px){.sign,#hud{zoom:1.7}}
+@media(hover:hover) and (min-aspect-ratio:1/1) and (min-height:640px){.strip{flex-wrap:wrap;overflow:visible}.strip button{flex:1 1 21%;height:62px}}
+@media(max-height:520px) and (min-aspect-ratio:1/1){#menu .sign{display:block;width:min(392px,100%);padding:8px 18px 2px}#menu h1,#menu #blurb{display:none}#menu .strip{margin-top:0}#menu li{padding:3px 0}#menu .opts{gap:0 11px;white-space:nowrap}#menu .opts .alt{font-size:14.5px;padding:0}#cast .sign{width:min(370px,100%)}}
 </style></head>
 <body>
 <canvas id="c" role="img" aria-label="3D view of the barangay from behind the runner"></canvas>
@@ -111,11 +123,12 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
 <div id="hint" role="status"></div>
 <main class="panel" id="menu"><div class="sign">
   <h1>Mainit Pa!</h1>
-  <div class="tabs"><button id="cMain" aria-pressed="true">Fiesta</button><button id="cMarket" aria-pressed="false">Palengke</button><button id="cTerrace" aria-pressed="false">Terraces</button><button id="cNight" aria-pressed="false">Night</button><button id="cDay" aria-pressed="false">Today</button><button id="cEndless" aria-pressed="false">Endless</button></div>
+  <div class="strip" id="strip"><button id="cMain" aria-pressed="true">Fiesta</button><button id="cEndless" aria-pressed="false">Endless</button><button id="cDay" aria-pressed="false">Today</button><button id="cMarket" aria-pressed="false">Palengke</button><button id="cBeach" aria-pressed="false">Beach</button><button id="cTerrace" aria-pressed="false">Terraces</button><button id="cTerminal" aria-pressed="false">Terminal</button><button id="cNight" aria-pressed="false">Night</button></div>
   <p id="blurb">Still hot! Run the morning pandesal across the barangay to Lola before it cools.</p>
   <ul id="rivals"></ul>
   <button class="go" id="bPlay" disabled>Loading...</button>
-  <div class="opts"><button class="alt" data-go="board">Leaderboard</button><button class="alt" data-go="friend">Race a friend</button><button class="alt" data-go="closet">Shop</button><button class="alt" id="bQuest" data-go="quests">Missions</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bInstall" hidden>Install app</button></div>
+  <div class="two pair"><button class="set" data-go="cast">Runner: <span id="bWho">Totoy</span></button><button class="set" data-go="closet">Shop</button></div>
+  <div class="opts"><button class="alt" data-go="board">Leaderboard</button><button class="alt" data-go="friend">Race a friend</button><button class="alt" id="bQuest" data-go="quests">Missions</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bInstall" hidden>Install app</button></div>
 </div></main>
 <main class="panel" id="result" hidden><div class="sign">
   <h2 id="verdict"></h2><div class="big" id="rtime"></div><p id="rline"></p><p id="tease" hidden></p><p id="got" hidden></p>
@@ -124,7 +137,7 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
   <div class="opts"><button class="alt" data-go="card">Score card</button><button class="alt" data-go="friend">Challenge a friend</button><button class="alt" data-go="board">Leaderboard</button><button class="alt" data-go="closet">Shop</button><button class="alt" data-go="menu">Menu</button></div>
 </div></main>
 <main class="panel" id="pause" hidden><div class="sign one">
-  <h2>Pahinga muna</h2><p>Hinga muna, boy. Your clock is stopped.</p>
+  <h2>Pahinga muna</h2><p id="hinga">Hinga muna, boy. Your clock is stopped.</p>
   <button class="go" id="bResume">Keep running</button>
   <div class="opts"><button class="alt" id="bRestart2">Restart</button><button class="alt" data-go="settings">Settings</button><button class="alt" id="bSkip">Skip the practice</button><button class="alt" data-go="menu">Menu</button></div>
 </div></main>
@@ -144,6 +157,12 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
   <div class="two"><button class="go" id="bRace">Race this ghost</button><button class="go" id="bAdd">Add to leaderboard</button></div>
   <p class="keys" id="fnote" role="status"></p>
   <button class="alt" data-go="back">Back</button>
+</div></main>
+<main class="panel" id="cast" hidden><div class="sign one">
+  <div class="pickrow"><button class="set" id="castL" aria-label="Previous runner">&#9664;</button><div><h2 id="cname"></h2><p id="crole"></p></div><button class="set" id="castR" aria-label="Next runner">&#9654;</button></div>
+  <div id="cdots" aria-hidden="true"></div><p id="cquote" aria-live="polite"></p><p id="cpurse" aria-live="polite"></p>
+  <button class="go" id="bCast"></button>
+  <div class="opts"><button class="alt" data-go="closet">Change clothes</button><button class="alt" data-go="menu">Menu</button></div>
 </div></main>
 <main class="panel" id="closet" hidden><div class="sign one">
   <h2>Tindahan</h2><p id="purse" aria-live="polite"></p><h3>Power-ups</h3><div class="wear" id="boosts"></div><h3>Shirts</h3><div class="wear" id="shirts"></div><h3>Trays</h3><div class="wear" id="trays"></div>
@@ -176,5 +195,5 @@ body.drill #result .opts [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{d
   <button class="go" data-go="back">Back</button>
 </div></main>
 <script src="vendor/three.min.js"></script>
-<script src="sim.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="places.js"></script><script src="fx.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
+<script src="sim.js"></script><script src="levels.js"></script><script src="code.js"></script><script src="days.js"></script><script src="ghosts.js"></script><script src="more.js"></script><script src="cast.js"></script><script src="places.js"></script><script src="fx.js"></script><script src="art.js"></script><script src="endless.js"></script><script src="chase.js"></script><script src="extras.js"></script><script src="slang.js"></script><script src="audio.js"></script><script src="config.js"></script><script src="cloud.js"></script><script src="game.js"></script><script src="app.js"></script>
 </body></html>

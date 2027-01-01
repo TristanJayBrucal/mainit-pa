@@ -1,7 +1,7 @@
 // All sound is synthesised here: a small rondalla-style band, footsteps, and the street around you.
 const AUDIO = (() => {
   let ac, out, music, fx, noiseBuf, water, wind, muted = false, on = false, bar = 0, step8 = 0, next = 0, level = 0;
-  let run = 0, lastCoin = -9, shift = 0, beat = .222; const PLACE = { palengke: [2, .2], terrace: [-3, .25], night: [-5, .194] }; // each place plays the tune in its own key and speed
+  let run = 0, lastCoin = -9, shift = 0, beat = .222; const PLACE = { palengke: [2, .2], terrace: [-3, .25], night: [-5, .194], beach: [4, .23], terminal: [-1, .2] }; // each place plays the tune in its own key and speed
   const hz = n => 392 * 2 ** (n / 12); // semitones from G4
   function start() {
     if (!ac) try {

@@ -21,7 +21,12 @@ float fbm(vec2 p){return vn(p)*.55+vn(p*2.1+7.)*.3+vn(p*4.3+3.)*.15;}`;
         diffuseColor.rgb*=1.-wall*streak*.2;                                   // rain stains
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.68,.72,.64),wall*smoothstep(1.3,-.5,vLP.y+vn(q*1.7)*.8)); // damp at the foot of walls
         float crack=smoothstep(.035,.0,abs(vn(q*.9+4.)-.5))*up*far;diffuseColor.rgb*=1.-crack*.13*step(vLP.y,.03);}`);
-      if (kind === 'body') sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      if (kind === 'world' && !matchMedia('(pointer:coarse)').matches) sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if(uQ>1.5&&vViewPosition.z<34.){vec3 an=abs(vLN);vec2 q=an.y>.6?vLP.xz:(an.x>.6?vLP.zy:vLP.xy);float hb=fbm(q*5.)+.45*vn(q*24.)+.9*smoothstep(.06,.0,abs(vn(q*.9+4.)-.5))*step(.6,an.y)*-1.; // rough plaster and worn concrete catch the light
+        vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);vec3 r1=cross(sy,normal),r2=cross(normal,sx);float dt=dot(sx,r1);vec3 gr=sign(dt)*(dFdx(hb)*r1+dFdy(hb)*r2);normal=normalize(abs(dt)*normal-.03*smoothstep(34.,12.,vViewPosition.z)*gr);}`);
+      if (kind === 'cloth') sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        if(uQ>.5){float fo=fbm(vec2(vLP.x*9.+vLP.z*5.,vLP.y*6.));diffuseColor.rgb*=.86+.24*fo;diffuseColor.rgb*=.97+.06*vn(vLP.xy*90.);}`);
+      if (kind === 'body' || kind === 'cloth') sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `#include <opaque_fragment>
         float rim=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),2.6);gl_FragColor.rgb+=vec3(1.,.78,.5)*rim*.24;`);
     };
     mat.customProgramCacheKey = () => kind; return mat;

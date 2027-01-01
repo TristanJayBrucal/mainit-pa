@@ -35,6 +35,7 @@ const SLANG = (() => {
     friend: [['Kaya mo ba \'to?', 'Laban na, boy!'], ['Babay, boy!'], ['Hoy, teka lang!'], ['Bawi ka na lang, boy!', 'Ez lang, boy!'], ['Isa pa nga! Rematch!', 'Chamba lang \'yan, boy!']]
   };
   const last = {}, pick = (k, l) => { let i = Math.floor(Math.random() * l.length); if (l.length > 1 && i === last[k]) i = (i + 1) % l.length; last[k] = i; return l[i]; };
-  const say = (k, n) => pick(k, L[k]).replace('{n}', n), tease = (r, when) => { const i = ['wait', 'pass', 'passed', 'win', 'lose'].indexOf(when); return `${r.name}: “${pick(r.name + i, (R[r.name === 'Kapitan' ? 'kap' : r.id] || R.friend)[i])}”`; };
-  return { say, tease };
+  let me = CAST.of(0); const own = t => me.nick === 'boy' ? t : t.replace(/\bboy\b/g, me.nick); // the crowd calls each runner something else
+  const say = (k, n) => { const mine = me[k] && Math.random() < .6, t = own(mine ? pick(me.id + k, me[k]) : pick(k, L[k])).replace('{n}', n); return me.id === 'lola' && /^lola/.test(k) ? t.replace('Lola:', 'Lolo:').replace(/\bapo\b/g, 'mahal') : t; }, tease = (r, when) => { const i = ['wait', 'pass', 'passed', 'win', 'lose'].indexOf(when); return `${r.name}: “${pick(r.name + i, (R[r.name === 'Kapitan' ? 'kap' : r.id] || R.friend)[i])}”`; }, as = i => { me = CAST.of(i); };
+  return { say, tease, as };
 })();

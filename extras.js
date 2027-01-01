@@ -5,7 +5,7 @@ const EXTRAS = (() => {
   const BOOSTS = [['magnet', 'Bilao', l => `Pulls pandesal for ${10 + 2 * l} s`], ['taho', 'Taho', l => `Smash power for ${5 + l} s`], ['dash', 'Dash', l => `Ready again in ${8 - l} s`]], PRICE = [80, 160, 300, 500, 800]; // five levels each
   // [what is counted, goal, reward, words, true if it counts within one run]
   const POOL = [['under', 10, 50, 'Slide under 10 sampayan or banners'], ['over', 12, 50, 'Jump over 12 things on the road'], ['bread', 120, 60, 'Collect 120 pandesal in Endless'], ['run', 700, 60, 'Run 700 m in one Endless run', 1], ['total', 2000, 60, 'Run 2,000 m in Endless today'], ['gift', 3, 50, 'Pick up 3 power-ups'], ['roof', 3, 60, 'Get on 3 jeepney roofs'], ['smash', 5, 50, 'Smash 5 things with dash or taho'], ['close', 2, 50, 'Dodge a jeepney at the last moment, twice'], ['event', 2, 60, 'Reach 2 surprise events in Endless']],
-    COURSE = [['today', 1, 70, "Finish today's course"], ['finish', 2, 60, 'Finish any 2 courses'], ['place', 1, 60, 'Finish Palengke, Terraces or Night'], ['parcel', 1, 70, 'Bring the pandesal to Lola still hot']];
+    COURSE = [['today', 1, 70, "Finish today's course"], ['finish', 2, 60, 'Finish any 2 courses'], ['place', 1, 60, 'Finish any place other than Fiesta'], ['parcel', 1, 70, 'Bring the pandesal to Lola still hot']];
   const missions = day => { const n = POOL.length, d = ((day % 9000) + 9000) % 9000, a = d * 3 % n, b = (a + 1 + d * 7 % (n - 1)) % n; return [POOL[a], POOL[b], COURSE[d % COURSE.length]]; };
   const BONUS = 80;
   const wrap = (c, text, w) => { const out = []; let l = ''; for (const q of text.split(' ')) { if (l && c.measureText(l + ' ' + q).width > w) { out.push(l); l = q; } else l = l ? l + ' ' + q : q; } out.push(l); return out; };
