@@ -28,6 +28,7 @@
   const isPlace = n => !!LEVELS.PLACES[n], endless = () => seed === -1, isDay = () => seed > 0 && !isPlace(seed), rivalsOf = n => n ? MORE[n] : RIVALS;
   const TITLE = { 0: 'Fiesta course', 1001: 'Palengke', 1002: 'Rice terraces', 1003: 'Night fiesta', 1004: 'Dalampasigan', 1005: 'Jeepney terminal' };
   const BLURB = { 0: 'Still hot! Run the morning pandesal across the barangay to Lola before it cools.', 1001: 'Market day! Dodge the fruit carts and mind the wet floor.', 1002: 'Keep to the dry paths, because mud is slow. Jump over the carabaos.', 1003: 'The plaza is lit up. Wait for the fountains of sparks to die down, then run.', 1004: 'Beach day! Jump the waves and the crabs, and keep off the soft sand.', 1005: 'Rush hour! Use the jeepney roofs, dodge the tricycles and mind the oil.' };
+  for (const [n, q] of Object.entries(TOURS.L)) { TITLE[n] = q.name; BLURB[n] = q.blurb; }
   // ---- medals: on a course with rivals they are the times of Bunso, Boyet and Jen; on a daily course they come from the pacer
   const PRIZE = { bunso: 'bronze', boyet: 'silver', jen: 'gold' };
   const MEDAL = ['', 'Bronze', 'Silver', 'Gold'];
@@ -39,6 +40,7 @@
   let toastUntil = 0, drilling = false, dr = null, pic = 0, snap = null, doneAt = 0, placeNow = 'day', acts = 0, held0 = 0;
   function course(n) { // -1 is endless mode, 0 is the fiesta course, 1001 and up the other places, anything else a daily seed
     seed = n; const d = n && DAYS.find(q => q[0] === n); if (n && !d && !isPlace(n) && n !== -1) { seed = 0; n = 0; } key = n === -1 ? 'e' : isPlace(n) ? 'c' + (n - 1000) : n ? (n === daySeed(today()) ? 'd' + today() : 's' + n) : 'c0';
+    if (TOURS.L[n]) [HOW.across, HOW.burst] = TOURS.L[n].tips.map(keys => ({ keys }));
     S.load(n === -1 ? LEVELS.endless((x, y, z) => s && s.W ? ENDLESS.ground(s, x, y, z) : 0) : LEVELS.of(n)); if (n === -1) s = ENDLESS.start(1); ART.load(); shared = []; rival = null;
     rivals = (n === -1 ? [] : isPlace(n) ? MORE[n] : n ? [{ id: 'tomas', name: 'Kapitan', pace: DAYPACE, code: d[2] }] : RIVALS).map(r => { const q = CODE.decode(r.code), o = q && CODE.replay(q.inputs, r.pace); return o && { id: r.id, name: r.name, ...o }; }).filter(Boolean).sort((a, b) => b.t - a.t);
     AUDIO.place(S.level.theme); listen(); reset(); menu(); if (mode === 'menu') ART.show(T > 1 ? 'tour' : 'start', { again: 1 });
@@ -57,7 +59,7 @@
     document.body.classList.remove('party');
     if (ROOT.includes(m)) { trail = [m]; if (m !== 'play') back = m; } else { const i = trail.indexOf(m); if (i > -1) trail.length = i + 1; else trail.push(m); }
     if (/^(cast|closet)$/.test(mode) && m !== mode) ART.dress(save.wear); if (m === 'menu') ART.show('start', { again: 1 }); if (m === 'cast') { ART.show('cast', { again: 1, yaw: 0 }); pickCast(castAt === null ? save.wear.cast || 0 : castAt); castAt = null; } if (m === 'closet' && back === 'menu') ART.show('cast', { yaw: 0 }); if (m === 'pause') say('hinga', `Pahinga muna, ${CAST.of(save.wear.cast).nick}. Your clock is stopped.`); if (m === 'closet' && mode === 'cast') { kind = 'shirt'; sel = ''; } mode = m; for (const id of PANELS) $(id).hidden = id !== m; const run = m === 'play' || m === 'pause'; $('hud').hidden = !run; $('pad').hidden = m !== 'play'; $('hint').classList.remove('on'); ART.stage.k === 'cast' && !/^(cast|closet|faces)$/.test(m) && ART.show('start', { again: 1 });
-    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') { bp = -1; board(); } if (m === 'closet') closet(); if (m === 'places') { pick = now(); places(); } if (m === 'faces') { fp = Math.floor(ci / faceN()); faces(); } if (m === 'more') menu(); if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0); coins(); fit(true);
+    if (document.activeElement) document.activeElement.blur(); if (m === 'menu') { if (s.t) reset(); menu(); } if (m === 'board') { bp = -1; board(); } if (m === 'closet') closet(); if (m === 'places') { turnTo(now() || 'cMain'); places(); } if (m === 'faces') { fp = Math.floor(ci / faceN()); faces(); } if (m === 'more') menu(); if (m === 'quests') missions(); if (m === 'card') card(); if (m === 'move') moving(); if (m === 'friend') friend(); AUDIO.band(m !== 'pause', m === 'play' ? 0 : -1); if (m !== 'play') AUDIO.bed(0, 0); coins(); fit(true);
   }
   const practice = () => { AUDIO.start(); if (!endless()) course(-1); drilling = true; lift(); reset(); show('play'); };
   $('bDrill').onclick = practice; $('bSkip').onclick = () => { save.drill = true; store(); play(); };
@@ -93,9 +95,13 @@
   swipe('cast', d => { ART.stage.yaw += d * .012; }, d => { if (Math.abs(d) < 8) { ART.stage.hop = 1; castSays(CAST.list[ci]); AUDIO.play('jump'); } });
   // ---- choosing a place: arrows on the menu, or pictures with a Select button
   const SPOT = { cMain: 0, cEndless: -1, cMarket: 1001, cBeach: 1004, cTerrace: 1002, cTerminal: 1005, cNight: 1003 }, NAMES = { cMain: 'Fiesta', cEndless: 'Endless', cDay: 'Today', cMarket: 'Palengke', cBeach: 'Beach', cTerrace: 'Terraces', cTerminal: 'Terminal', cNight: 'Night' };
+  const TOWN = ['cMain', 'cEndless', 'cDay', 'cMarket', 'cBeach', 'cTerrace', 'cTerminal', 'cNight'], GROUP = { b: TOWN, l: [], v: [], m: [] }, LAND = { b: 'Barangay', l: 'Luzon', v: 'Visayas', m: 'Mindanao' }; for (const [n, q] of Object.entries(TOURS.L)) { const id = 'c' + n; SPOT[id] = +n; NAMES[id] = q.short; GROUP[q.region][q.id === 'mindoro' ? 'unshift' : 'push'](id); } const STRIP = Object.values(GROUP).flat(), landOf = id => Object.keys(GROUP).find(g => GROUP[g].includes(id)) || 'b';
   const spot = id => id === 'cDay' ? daySeed(today()) : SPOT[id], now = () => endless() ? 'cEndless' : isDay() ? 'cDay' : STRIP.find(q => SPOT[q] === seed), go = id => { AUDIO.start(); const n = spot(id); if (seed !== n || rival) course(n); else ART.show('tour', { again: 1 }); };
-  let pick = 'cMain';
-  function places() { for (const id of STRIP) $(id).setAttribute('aria-pressed', id === pick); const n = spot(pick), b = save.bests[pick === 'cDay' ? 'd' + today() : 'c' + (n ? n - 1000 : 0)], m = medalOf(n);
+  let pick = 'cMain', land = 'b', lp = 0;
+  const turnTo = id => { pick = id; land = landOf(id); lp = Math.floor(GROUP[land].indexOf(id) / 8); };
+  function places() { const el = $('strip'), all = GROUP[land], pages = Math.ceil(all.length / 8); el.textContent = ''; for (const b of $('lands').children) b.setAttribute('aria-pressed', b.dataset.k === land);
+    for (const id of all.slice(lp * 8, lp * 8 + 8)) { const b = document.createElement('button'), t = document.createElement('b'), g = SPOT[id], m = id === 'cEndless' || id === 'cDay' ? 0 : medalOf(g); b.className = 'pic'; b.id = id; b.style.backgroundImage = `url(img/${id}.webp)`; t.textContent = NAMES[id]; if (m) t.dataset.medal = m; b.append(t); b.setAttribute('aria-label', (TITLE[g] || NAMES[id]) + (m ? `, ${MEDAL[m].toLowerCase()} medal` : '')); b.setAttribute('aria-pressed', id === pick); b.onclick = () => { pick = id; AUDIO.play('lane'); places(); $(id).focus({ preventScroll: true }); }; el.append(b); }
+    pager('lpage', lp, pages, p => { lp = p; places(); }); const n = spot(pick), b = save.bests[pick === 'cDay' ? 'd' + today() : 'c' + (n ? n - 1000 : 0)], m = medalOf(n);
     say('plinfo', pick === 'cEndless' ? `Three lanes, power-ups and street dogs. ${save.endless.far ? `Your farthest is ${n0(save.endless.far)} m.` : 'How far can you run?'}` : pick === 'cDay' ? `A new course for everyone, every day.${b ? ` Your best is ${fmt(b.t)}.` : ''}` : BLURB[n] + (b ? ` Your best is ${fmt(b.t)}${m ? `, a ${MEDAL[m].toLowerCase()} medal` : ''}.` : '')); say('bPick', `Select ${NAMES[pick]}`); }
   $('bPick').onclick = () => { go(pick); AUDIO.play('check'); show('menu'); ART.show('tour', { again: 1 }); };
   const place = d => { const n = STRIP.length; go(STRIP[(STRIP.indexOf(now()) + d + n) % n]); AUDIO.play('lane'); };
@@ -103,14 +109,12 @@
   swipe('menu', () => {}, d => { if (Math.abs(d) > 45) place(d < 0 ? 1 : -1); });
   const say = (id, t) => { $(id).textContent = t; };
   function row(ul, name, time, me) { const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = name; b.textContent = time; li.append(a, b); if (me) li.className = 'me'; ul.append(li); }
-  const TABS = [['cMain', 0], ['cMarket', 1001], ['cBeach', 1004], ['cTerrace', 1002], ['cTerminal', 1005], ['cNight', 1003]], STRIP = ['cMain', 'cEndless', 'cDay', 'cMarket', 'cBeach', 'cTerrace', 'cTerminal', 'cNight'];
   function menu() {
-    const ul = $('rivals'); ul.textContent = ''; say('bWho', CAST.of(save.wear.cast).name); say('bQuest', `Missions ${doneToday()}/3`); coins(); { const i = now(); say('plname', key[0] === 's' ? "Friend's course" : NAMES[i]); say('plkind', `${STRIP.indexOf(i) + 1} of ${STRIP.length}. ${endless() ? 'No finish line' : isDay() ? 'New course every day' : 'Race to Lola'}`); } document.body.classList.toggle('endless', endless()); say('dn', endless() ? 'Slide' : 'Back');
+    const ul = $('rivals'); ul.textContent = ''; say('bWho', CAST.of(save.wear.cast).name); say('bQuest', `Missions ${doneToday()}/3`); coins(); { const i = now(); say('plname', key[0] === 's' ? "Friend's course" : NAMES[i]); say('plkind', i && landOf(i) !== 'b' ? `${LAND[landOf(i)]}. Race to Lola` : `${STRIP.indexOf(i) + 1} of ${STRIP.length}. ${endless() ? 'No finish line' : isDay() ? 'New course every day' : 'Race to Lola'}`); } document.body.classList.toggle('endless', endless()); say('dn', endless() ? 'Slide' : 'Back');
     if (endless()) { const e = save.endless; row(ul, 'Your farthest', e.far ? n0(e.far) + ' m' : 'No run yet'); if (NET && leader) row(ul, `This week: ${leader.me ? 'you lead!' : leader.name + ' leads'}`, n0(-leader.t) + ' m', leader.me); else row(ul, 'Most pandesal in a run', e.most); say('blurb', SLANG.say('endless')); return; }
     const b = best(), r = rival || nextRival(); if (r) row(ul, rival ? `${rival.name} challenged you` : !isDay() && PRIZE[r.id] ? `Beat ${r.name} for ${PRIZE[r.id]}` : b ? `Next to beat: ${r.name}` : `First to beat: ${r.name}`, fmt(r.t), !!rival); row(ul, 'Your best', b ? fmt(b.t) : 'No run yet');
     const mt = medalTimes(seed, rivals[0] && rivals[0].t), got = medal(b && b.t, mt); if (mt && isDay()) row(ul, got === 3 ? 'Medal' : got ? `${MEDAL[got]} medal. Next: ${MEDAL[got + 1]}` : 'Bronze medal', got === 3 ? 'Gold' : fmt(mt[got]));
     if (isPlace(seed)) row(ul, 'Hidden parols', opened() ? 'Shortcut open' : `${found().filter(Boolean).length} of 3`); if (isDay() && key[0] === 'd') row(ul, 'Daily streak', streak() === 1 ? '1 day' : `${streak()} days`);
-    for (const [id, n] of TABS) { const el = $(id), m = medalOf(n); el.firstChild.dataset.medal = m || ''; el.setAttribute('aria-label', TITLE[n] + (m ? `, ${MEDAL[m].toLowerCase()} medal` : '')); } 
     say('blurb', isDay() ? (key[0] === 's' ? 'An earlier daily course, from your challenge.' : 'The same new course for everyone, until midnight in the Philippines.') : b && r ? SLANG.tease(r, 'wait') : BLURB[seed]);
   }
   let bp = -1; // the page of the board; -1 is the one with the player on it
@@ -319,7 +323,7 @@
   const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; v |= held(up, S.J) | held(dash, S.D); if (going && document.body.classList.contains('touch')) v |= v & S.B ? 0 : S.F; return v; };
   $('bPlay').onclick = $('bAgain').onclick = $('bRestart2').onclick = play; $('bRetry').onclick = () => { reset(); show('play'); }; $('bPause').onclick = () => show('pause'); $('bResume').onclick = () => { AUDIO.start(); show('play'); }; $('bMute').onclick = mute;
   for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { AUDIO.start(); b.dataset.go === 'back' ? goBack() : show(b.dataset.go); };
-  for (const id of STRIP) $(id).onclick = () => { pick = id; AUDIO.play('lane'); places(); };
+  for (const b of $('lands').children) b.onclick = () => { land = b.dataset.k; lp = 0; AUDIO.play('lane'); places(); };
   // ---- graphics level and full screen
   const GFX = ['auto', 'high', 'medium', 'low'], small = matchMedia('(pointer:coarse)').matches;
   const guess = () => typeof save.tier === 'number' ? save.tier : !small ? 3 : (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 3 ? 1 : 2;
@@ -377,7 +381,7 @@
     const inp = read(); if (!going) { if (!inp) return; going = true; }
     prev = { x: s.x, y: s.y, z: s.z }; if (keysRec.length <= CODE.MAX) keysRec.push(inp); const air = !s.gr; S.step(s, inp);
     if (s.t % 3 === 0) rec.push(Q(s.x), Q(s.y), Q(s.z)); if (s.t === 60) learned('run'); if (s.gr && s.m < -.3 && !near.slide) { near.slide = 1; learned('slide'); }
-    for (const q of S.level.hints) if (/^(cart|wet|mud|kalabaw|lusis|gate|crab|sand|alon|trike)$/.test(q[2]) && s.z >= q[1] && !near[q[2]]) { near[q[2]] = 1; learned(q[2]); }
+    for (const q of S.level.hints) if (/^(cart|wet|mud|kalabaw|lusis|gate|crab|sand|alon|trike|across|burst)$/.test(q[2]) && s.z >= q[1] && !near[q[2]]) { near[q[2]] = 1; learned(q[2]); }
     (S.level.parols || []).forEach((p, i) => { if (s.dead || found()[i] || Math.hypot(s.x - p[0], s.y + .9 - p[1], s.z - p[2]) > 1.35) return; const l = save.parols[key] = [0, 1, 2].map(k => k === i || !!found()[k]), n = l.filter(Boolean).length; store(); AUDIO.play('unlock'); ART.burst('parol', s); toast(SLANG.say(n === 3 ? 'parols' : 'parol', n)); });
     if (s.gr && !s.dead) { stride += Math.hypot(s.vx, s.vz) / 60; if (stride > 2.3) { stride = 0; AUDIO.step(floor()); } }
     // the rival talks when one of you goes past the other, at most once each way in a run
