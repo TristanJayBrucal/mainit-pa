@@ -43,6 +43,17 @@ body:not(.touch) #pad{display:none}
 #stick.hit{background:#ffd23fcc}
 #knob{z-index:1;width:48.6%;height:48.6%;background:#fff6e0;font-size:1em;line-height:1.1;align-content:center}
 #knob small{font-size:.75em;font-weight:600;line-height:1}
+/* phone controls: two arrows and one button. #zone under them catches the thumbs, so a near miss still counts */
+.ctl{position:absolute;display:grid;place-items:center;border:3px solid var(--ink);background:#fff6e0a6;color:var(--ink);pointer-events:none;bottom:calc(26px + var(--sb));transition:transform .06s,background .06s}
+#aL,#aR{width:var(--ar);height:calc(var(--ar)*1.12);border-radius:calc(var(--ar)*.3)}
+#aL{left:calc(12px + var(--sl))}#aR{left:calc(20px + var(--sl) + var(--ar))}
+.ctl svg{width:58%;height:58%}
+#act{right:calc(14px + var(--sr));width:calc(var(--ar)*1.45);height:calc(var(--ar)*1.45);border-radius:50%;background:#ffd23fc4;align-content:center;font-weight:700;font-size:calc(var(--ar)*.3);line-height:1.05;text-align:center}
+#act small{font-size:.52em;font-weight:600;line-height:1.1}
+.ctl.on{background:#ffd23f;transform:scale(.94)}#act.on{background:#fff6e0}#act.dash{background:#ff8a3c}
+@media(min-aspect-ratio:1/1){#aL{left:calc(26px + var(--sl))}#aR{left:calc(36px + var(--sl) + var(--ar))}#act{right:calc(28px + var(--sr))}}
+body.endless #act .c,body:not(.endless) #act .e{display:none}
+body.stick .ctl,body:not(.stick) #stick{display:none}
 #hint{position:fixed;left:50%;top:21%;transform:translate(-50%,-8px);width:max-content;max-width:min(22em,88vw);background:var(--ink);color:#fff;border-radius:.7em;padding:.45em .9em;font-size:calc(var(--hf)*1.2);font-weight:700;text-align:center;line-height:1.25;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}
 body.flat #hint{top:28%}
 .party #hint{top:auto;bottom:9%}
@@ -139,7 +150,7 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
   <div id="delta" role="status"></div>
   <div id="btns"><button id="bRetry">Restart</button><button id="bPause">Pause</button></div>
 </div>
-<div id="pad" hidden><div id="zone"></div><div id="stick"><u>Jump</u><i id="knob">Dash<small>tap twice</small></i><u id="dn">Back</u></div></div>
+<div id="pad" hidden><div id="zone"></div><div id="stick"><u>Jump</u><i id="knob">Dash<small>tap twice</small></i><u id="dn">Back</u></div><div class="ctl" id="aL"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M16 5v14L6 12z"/></svg></div><div class="ctl" id="aR"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round" d="M8 5v14l10-7z"/></svg></div><div class="ctl" id="act"><span>Jump</span><small class="c">tap twice<br>to dash</small><small class="e">twice: dash<br>down: slide</small></div></div>
 <div id="hint" role="status"></div>
 <main class="panel" id="menu"><div class="sign">
   <h1>Mainit Pa!</h1>
@@ -225,7 +236,7 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
 </div></main>
 <main class="panel" id="settings" hidden><div class="sign">
   <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>Settings</h2></div>
-  <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bVoice">Turn voices off</button><button class="set" id="bKids">Turn kids mode off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bFull" hidden>Full screen</button></div>
+  <div class="two"><button class="set" id="bMute">Turn sound off</button><button class="set" id="bVoice">Turn voices off</button><button class="set" id="bKids">Turn kids mode off</button><button class="set" id="bBuzz" hidden>Turn vibration off</button><button class="set" id="bGfx">Graphics: auto</button><button class="set" id="bCtl" hidden>Controls: arrows</button><button class="set" id="bLand" hidden>Landing help: on</button><button class="set" id="bFull" hidden>Full screen</button></div>
 </div></main>
 <main class="panel" id="kid" hidden><div class="sign">
   <h2>Is a kid playing?</h2>
@@ -237,7 +248,7 @@ body.drill #result .nav [data-go]:not([data-go=menu]),body:not(.drill) #bSkip{di
   <div class="head"><button class="ib" data-go="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><h2>How to play</h2></div>
   <p>Carry the hot pandesal to Lola before it cools. Every finished run earns pandesal to spend in the Shop.</p>
   <p id="desk">W or Up runs, A/D or Left/Right steers, Space jumps, Shift or X dashes, R restarts. In the air, hold into a wall to run along it, then jump off. Game controllers work too.</p>
-  <p id="mob">One joystick does it all. Touch it to run and slide it to steer. Slide up to jump, tap twice to dash, and pull back to run back. Steer into a wall to run along it, then slide up to jump off.</p>
+  <p id="mob"></p>
   <p class="keys" id="howInstall">To install the game, open your browser menu and choose "Add to Home screen" or "Install app".</p>
 </div></main>
 <script src="vendor/three.min.js"></script>

@@ -233,6 +233,8 @@
   const fromLink = () => { if (/^#mp1-/.test(location.hash) && challenge(location.hash)) show('menu'); };
   // kids mode: asked once, kept on this device only; until it is answered the rude lines stay out
   const kids = () => { SLANG.kids(save.kid !== false); say('bKids', save.kid === false ? 'Turn kids mode on' : 'Turn kids mode off'); }, answer = k => { save.kid = k; store(); kids(); };
+  const ctl = () => { const on = onTouch() || matchMedia('(pointer:coarse)').matches; document.body.classList.toggle('stick', !arrows()); $('bCtl').hidden = $('bLand').hidden = !on; say('bCtl', 'Controls: ' + (arrows() ? 'arrows' : 'joystick')); say('bLand', 'Landing help: ' + (save.land === false ? 'off' : 'on')); say('mob', arrows() ? 'You run by yourself. Hold an arrow to steer. Tap the button to jump, and tap again to dash: a dash always goes straight. Pull your left thumb down to run back. Jump at a wall and hold the arrow toward it to run along it, then tap to jump off.' : 'One joystick does it all. Touch it to run and slide it to steer. Slide up to jump, tap twice to dash, and pull back to run back. Steer into a wall to run along it, then slide up to jump off.'); };
+  $('bCtl').onclick = () => { letGo(); save.ctl = arrows() ? 'stick' : 'arrows'; save.learn = {}; store(); ctl(); fit(true); }; $('bLand').onclick = () => { save.land = save.land === false; store(); ctl(); };
   $('bKids').onclick = () => answer(save.kid === false); $('bKidYes').onclick = () => { answer(true); show('menu'); }; $('bKidNo').onclick = () => { answer(false); show('menu'); };
 
   let lastCard = null, talk = '';
@@ -274,7 +276,7 @@
     }
   });
   addEventListener('keyup', e => { keys[e.code] = false; });
-  const isTouch = on => { if (document.body.classList.contains('touch') !== on) document.body.classList.toggle('touch', on); }; let device = 'keys';
+  const isTouch = on => { if (document.body.classList.contains('touch') !== on) { document.body.classList.toggle('touch', on); ctl(); } }; let device = 'keys';
   addEventListener('keydown', e => MAP[e.code] && !typing() && isTouch(false)); addEventListener('pointerdown', e => { if (e.pointerType === 'touch' || e.pointerType === 'pen') { isTouch(true); swipes(); } }, true);
   // Touch: one joystick does everything and never moves. Slide to steer, back to run back, up to jump, tap twice to dash.
   // A thumb that lands anywhere else on the screen works the same way.
@@ -284,30 +286,57 @@
   const press = (q, n) => { q.gap = q.n ? 1 : 0; q.n = n; }; // let go for one tick first, so the game sees a new press
   const held = (q, bit) => q.gap ? (q.gap--, 0) : q.n ? (q.n--, bit) : 0;
   const drop = () => { stick.id = null; touch.stick = 0; knob.style.transform = ''; base.classList.remove('on'); };
-  const letGo = () => { drop(); fingers.clear(); tap = null; up.n = up.gap = dash.n = dash.gap = 0; };
+  const letGo = () => { drop(); fingers.clear(); tap = null; up.n = up.gap = dash.n = dash.gap = 0; way(0); act.at = -9e9; act.soon = act.dash = act.wait = 0; $('act').classList.remove('on', 'dash'); };
+  // The arrows: the left half of the screen steers, the right half is the button. Left thumb: hold an arrow, slide across to change, pull down to run back.
+  // Right thumb: a tap jumps at once, a second tap dashes. In the air there is nothing to jump from, so one more tap is enough.
+  const arrows = () => save.ctl !== 'stick', onTouch = () => document.body.classList.contains('touch');
+  const act = { at: -9e9, soon: 0, dash: 0, wait: 0 }; let lit = 0;
+  const shine = (id, c, ms) => { const q = $(id).classList; q.add(c); if (ms) { clearTimeout(lit); lit = setTimeout(() => q.remove(c), ms); } };
+  function way(v) { if (v === touch.stick) return; const was = touch.stick || 0; touch.stick = v; $('aL').classList.toggle('on', !!(v & S.L)); $('aR').classList.toggle('on', !!(v & S.RT)); const hit = v & ~was; if (endless() && mode === 'play') acts |= (hit & S.L ? ENDLESS.ACT.left : 0) | (hit & S.RT ? ENDLESS.ACT.right : 0); }
+  const middle = () => { const a = $('aL').getBoundingClientRect(), b = $('aR').getBoundingClientRect(); return (a.right + b.left) / 2; };
+  function thumb(e, x, y, t) {
+    if (x < innerWidth / 2) { for (const [k, f] of fingers) if (f.side < 0) fingers.delete(k); const c = middle(); fingers.set(e.pointerId, { side: -1, c, y }); way(x < c ? S.L : S.RT); return; }
+    const two = t - act.at < 330; act.at = two ? -9e9 : t; fingers.set(e.pointerId, { side: 1, x, y, t }); shine('act', two ? 'dash' : 'on', 160);
+    if (endless()) { if (two) { act.wait = 0; acts |= ENDLESS.ACT.dash; } else act.wait = 4; return; } // endless: three ticks to see if the thumb is swiping down to slide
+    if (two) { act.dash = 14; act.soon = 0; return; }
+    const wall = s.wall || s.wc; if (s.gr || s.coy || wall || s.dead) { press(up, 26); return; }
+    if (aim && aim.ok && aim.n <= 15) act.soon = 18; else if (s.ad) { act.dash = 14; act.at = -9e9; shine('act', 'dash', 160); } else press(up, 26);
+  }
+  function slip(e, x, y) { const f = fingers.get(e.pointerId); if (!f) return;
+    if (f.side > 0) { if (endless() && !f.down && y - f.y > 16 && y - f.y > Math.abs(x - f.x)) { f.down = 1; act.wait = 0; act.at = -9e9; acts |= ENDLESS.ACT.slide; } return; }
+    if (!endless() && (f.back ? y - f.y > 22 : y - f.y > 34)) { f.back = 1; way(S.B); return; } if (f.back) { f.back = 0; f.y = Math.min(f.y, y); } const v = touch.stick; way(v & S.L ? x > f.c + 9 ? S.RT : S.L : v & S.RT ? x < f.c - 9 ? S.L : S.RT : x < f.c ? S.L : S.RT); }
+  function leave(e) { const f = fingers.get(e.pointerId); if (!f) return; fingers.delete(e.pointerId); if (f.side < 0 && ![...fingers.values()].some(q => q.side < 0)) way(0); }
+  // Where this jump will come down if nothing changes: shown on the ground, and used to help the landing. Plays the next second ahead on a copy.
+  let aim = null, nudge = 0, nudgeAt = 0;
+  function fore(bits) { const q = Object.assign({}, s), taho = s.taho; const hold = up.n; for (let n = 1; n < 95; n++) { S.step(q, n <= hold ? bits | S.J : bits); if (q.dead) return { ok: 0, n, x: q.x, y: q.y, z: q.z }; if (q.gr || q.done || q.taho !== taho || (q.wall && q.wt && n > 2) || (q.ev && q.ev.includes('bounce'))) return { ok: 1, n, x: q.x, y: q.y, z: q.z }; } return { ok: 1, n: 95, x: q.x, y: q.y, z: q.z, far: 1 }; }
+  function guide(v) { // v: what the thumbs say. Changes it only when this jump would end in the water and a small correction would not
+    if (s.gr || s.dead || s.done) { aim = null; nudge = 0; return v; } const own = v & ~(S.J | S.D); if (s.t % 2 && aim && own === aim.own) return nudge ? (v & (S.J | S.D)) | nudge - 1 : v;
+    const p = fore(own); aim = p; p.own = own; nudge = 0; if (p.ok || s.dsh || save.land === false) return v;
+    const fwd = own & S.B ? S.B : S.F, side = own & (S.L | S.RT), l = [fwd], late = !s.ad || s.vy < -5; if (late && !(side & S.L)) l.push(fwd | S.RT); if (late && !(side & S.RT)) l.push(fwd | S.L); if (!s.ad && fwd === S.F) l.push(side, 0, side | S.B, S.B); // slow down only when the dash is already spent, so a dash over a wide gap is never spoiled
+    for (const c of l) { if (c === own) continue; const q = fore(c); if (q.ok && !q.far) { nudge = c + 1; aim = { ...q, own }; return (v & (S.J | S.D)) | c; } } return v; }
   const steer = e => { const dx = e.clientX - stick.x, dy = e.clientY - stick.y, l = Math.max(1, Math.hypot(dx, dy) / (base.offsetWidth * .27)), rear = dy > 20 && dy > Math.abs(dx) * .5;
     knob.style.transform = `translate(${dx / l}px,${dy / l}px)`; touch.stick = (Math.abs(dx) > (rear ? Math.max(13, dy * .5) : 13) ? dx < 0 ? S.L : S.RT : 0) | (rear ? S.B : 0); };
   { const z = $('zone');
     z.addEventListener('pointerdown', e => { e.preventDefault(); try { z.setPointerCapture(e.pointerId); } catch {} if (mode === 'play' && !endless()) going = true;
-      const x = e.clientX, y = e.clientY, t = e.timeStamp;
+      const x = e.clientX, y = e.clientY, t = e.timeStamp; if (arrows()) { thumb(e, x, y, t); return; }
       if (stick.id === null) { const r = base.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, near = Math.hypot(x - cx, y - cy) < r.width * .75; // elsewhere, steering starts from where the thumb lands
-        Object.assign(stick, { id: e.pointerId, x: near ? cx : x, y: near ? cy : y }); base.classList.add('on'); steer(e); }
+        Object.assign(stick, { id: e.pointerId, x: near ? cx : x, y: near ? cy : y }); base.classList.add('on'); if (!(tap && t - tap.t < 320)) steer(e); }
       const two = tap && t - tap.t < 320 && Math.hypot(x - tap.x, y - tap.y) < 70; tap = null; if (two) { press(dash, 4); acts |= ENDLESS.ACT.dash; flash(); }
       fingers.set(e.pointerId, { x, y, t, two, far: 0, top: null, trail: [{ x, y, t }], x0: x, y0: y, rx: x, ry: y, rt: t, ax: 0, ay: 0 }); });
-    z.addEventListener('pointermove', e => { if (e.pointerId === stick.id) steer(e); const f = fingers.get(e.pointerId); if (!f) return;
+    z.addEventListener('pointermove', e => { if (arrows()) { slip(e, e.clientX, e.clientY); return; } if (e.pointerId === stick.id) steer(e); const f = fingers.get(e.pointerId); if (!f) return;
       const x = e.clientX, y = e.clientY, t = e.timeStamp; f.far = Math.max(f.far, Math.hypot(x - f.x, y - f.y)); f.trail.push({ x, y, t }); while (t - f.trail[0].t > 180 && f.trail.length > 2) f.trail.shift();
       if (endless()) { if (Math.hypot(x - f.rx, y - f.ry) > 8) { if (t - f.rt > 200) { f.x0 = f.rx; f.y0 = f.ry; f.ax = f.ay = 0; } f.rx = x; f.ry = y; f.rt = t; } // where the thumb rests is the new middle
         const A = ENDLESS.ACT, go = (k, d, other, neg, pos) => { const m = Math.abs(d); if (m < 12) f[k] = 0; else if (m > other && m > (f[k] ? 92 : 24) && f[k] < 2) { f[k]++; acts |= d < 0 ? neg : pos; flash(); } }, dx = x - f.x0, dy = y - f.y0; go('ax', dx, Math.abs(dy), A.left, A.right); go('ay', dy, Math.abs(dx), A.jump, A.slide); return; } // one push is one move; coming straight back does nothing
       if (f.top !== null) { f.top = Math.min(f.top, y); if (y > f.top + 10) { f.top = null; up.n = 0; f.trail = [{ x, y, t }]; } return; } // sliding back down ends the jump early and readies the next one
       if (f.trail.some(p => (e.pointerId !== stick.id || p.y < stick.y + 14) && p.y - y > 24 && p.y - y > Math.abs(x - p.x) * .8 && t - p.t <= 180)) { f.top = y; press(up, 26); flash(); } });
-    for (const n of ['pointerup', 'pointercancel']) z.addEventListener(n, e => { const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (e.pointerId === stick.id) drop();
+    for (const n of ['pointerup', 'pointercancel']) z.addEventListener(n, e => { if (arrows()) { leave(e); return; } const f = fingers.get(e.pointerId); fingers.delete(e.pointerId); if (e.pointerId === stick.id) drop();
       if (f && n === 'pointerup' && !f.two && f.far < 20 && e.timeStamp - f.t < 220) tap = { x: f.x, y: f.y, t: e.timeStamp }; }); }
   function lift() { for (const k in keys) keys[k] = false; letGo(); }
   const away = () => { lift(); if (mode === 'play' && going && !s.done) show('pause'); };
   addEventListener('blur', away); addEventListener('pagehide', away); addEventListener('game-lost', away); document.addEventListener('visibilitychange', () => { if (document.hidden) { away(); AUDIO.band(false, 0); } else if (mode !== 'pause') AUDIO.band(true, mode === 'play' ? 0 : -1); });
   // ---- fitting any screen: sizes come from the window, then shrink until the whole sign is on the screen
   let fs = 17, fitOn = ''; const root = document.documentElement, clamp = (a, v, b) => Math.max(a, Math.min(b, v));
-  function shapeUp() { const W = innerWidth, H = innerHeight, tall = W <= H, flat = !tall && H < 560, c = document.body.classList; c.toggle('tallp', tall); c.toggle('flat', flat); const st = root.style; st.setProperty('--vh', H + 'px');
+  function shapeUp() { const W = innerWidth, H = innerHeight, tall = W <= H, flat = !tall && H < 560, c = document.body.classList; c.toggle('tallp', tall); c.toggle('flat', flat); const st = root.style; st.setProperty('--vh', H + 'px'); st.setProperty('--ar', Math.round(clamp(62, Math.min(W * (tall ? .205 : .15), H * .25), 124)) + 'px');
     st.setProperty('--hf', clamp(13, Math.min(W, H) / (flat ? 24 : tall ? 25 : 42), 34) + 'px'); st.setProperty('--joy', Math.round(clamp(120, Math.min(W * (tall ? .38 : .3), H * .36), 210)) + 'px'); return clamp(13, tall ? Math.min(W / 22, H / 42) : flat ? Math.min(W / 42, H / 22) : Math.min(W / 46, H / 37), 46); }
   function fit(again) { const p = $(mode); if (!p || !p.classList.contains('panel') || p.hidden) return; const g = p.firstElementChild; if (again || fitOn !== mode) { fs = shapeUp(); fitOn = mode; } root.style.setProperty('--f', fs + 'px');
     const over = () => { const c = getComputedStyle(p); return g.offsetHeight > innerHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) + .5 || g.scrollWidth > g.clientWidth + 1; }; while (fs > 9 && over()) { fs -= .5; root.style.setProperty('--f', fs + 'px'); }
@@ -324,7 +353,9 @@
     const now = (b(0) ? 1 : 0) | (b(9) ? 2 : 0) | (b(3) ? 4 : 0), hit = now & ~padWas; padWas = now; if (padBits) { isTouch(false); device = 'pad'; }
     if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === back) play(); else goBack(); padBits = 0; }
   }
-  const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; v |= held(up, S.J) | held(dash, S.D); if (going && document.body.classList.contains('touch')) v |= v & S.B ? 0 : S.F; return v; };
+  const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; if (!onTouch()) { aim = null; return v | held(up, S.J) | held(dash, S.D); }
+    if (act.soon) { act.soon--; if (s.gr) { act.soon = 0; press(up, 26); } } if (act.dash) { act.dash--; if (!s.dcd && !s.dsh && (s.gr || s.ad)) { act.dash = 0; press(dash, 4); } }
+    v |= held(up, S.J) | held(dash, S.D); if (going) v |= v & S.B ? 0 : S.F; if (v & S.D) return v & S.J | S.D | S.F; /* a dash always goes straight ahead, whatever the thumb is doing */ return going ? guide(v) : v; };
   $('bPlay').onclick = $('bAgain').onclick = $('bRestart2').onclick = play; $('bRetry').onclick = () => { reset(); show('play'); }; $('bPause').onclick = () => show('pause'); $('bResume').onclick = () => { AUDIO.start(); show('play'); }; $('bMute').onclick = mute;
   for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { AUDIO.start(); b.dataset.go === 'back' ? goBack() : show(b.dataset.go); };
   for (const b of $('lands').children) b.onclick = () => { land = b.dataset.k; lp = 0; AUDIO.play('lane'); places(); };
@@ -341,14 +372,16 @@
   const HOW = { run: { keys: 'Hold W or Up to run', touch: 'Touch the joystick to run, and slide it to steer', pad: 'Push the stick forward to run' }, jump: { keys: 'Space to jump', touch: 'Slide up to jump', pad: 'A to jump' }, dash: { keys: 'Shift or X to dash', touch: 'Tap twice to dash', pad: 'B or X to dash' },
     airdash: { keys: 'Big gap: jump, then dash in the air', touch: 'Big gap: slide up, then tap twice in the air' }, taho: { keys: 'Grab taho in the air and your dash comes back' }, spring: { keys: 'Land on the blue trapal to bounce up' }, wall: { keys: 'Jump at the wall and hold toward it to run along it. Then jump again', touch: 'Jump at the wall and steer into it to run along it. Then slide up again' }, slide: { keys: 'Slide down and jump at the end to keep the speed' } };
   Object.assign(HOW, { cart: { keys: 'Fruit carts roll across. Jump over them or time your run' }, wet: { keys: 'Wet floor! You slide, so turn early' }, mud: { keys: 'Mud slows you down. Stay on the dry path' }, kalabaw: { keys: 'Carabao crossing. Jump over it' }, crab: { keys: 'Crabs run side to side. Jump over them' }, sand: { keys: 'Soft sand slows you down. Stay on the firm part' }, alon: { keys: 'A wave is coming! Jump over it, or wait for it to pull back' }, trike: { keys: 'Tricycles cross the lane. Time it or jump' }, lusis: { keys: 'Small sparks mean a big burst is coming. Wait, then go' }, gate: { keys: 'Find 3 hidden parols to open this gate. For now, go over the top' } });
+  const ARROWS = { run: 'You run by yourself. Hold an arrow to steer', jump: 'Tap the button to jump', dash: 'Tap the button twice to dash', airdash: 'Big gap: jump, then tap again in the air to dash', wall: 'Jump at the wall and hold the arrow toward it to run along it. Then tap to jump', slide: 'Slide down and tap at the end to keep the speed', 'e-jump': 'Tap the button to jump', 'e-slide': 'Swipe down on the button to slide', 'e-lane': 'Tap an arrow to change lanes', lane: 'Tap an arrow to change lanes', over: 'Tap the button to jump over', under: 'Swipe down on the button to slide under', smash: 'Tap the button twice to dash through' };
+  const byTouch = (k, old) => arrows() && ARROWS[k] || old;
   const toast = (t, d = 2.6) => { $('hint').textContent = t; $('hint').classList.add('on'); toastUntil = T + d; };
   const ETIPS = [['e-jump', 34, 'Jump over it', 'Slide up to jump', 'Space or Up to jump'], ['e-slide', 0, 'Slide under it', 'Slide down to go under', 'Down or S to slide under'], ['e-lane', 0, 'Change lanes', 'Slide left or right to change lanes', 'Left or Right to change lanes']];
   const learned = k => { if ((save.learn[k] || 0) < 9) { save.learn[k] = (save.learn[k] || 0) + 1; if (save.learn[k] < 3) store(); } };
-  const swipes = () => { if (save.swipe !== 3) { save.swipe = 3; save.learn = {}; store(); } }; // the touch moves changed, so teach them again once
+  const swipes = () => { if (save.swipe !== 4) { save.swipe = 4; save.learn = {}; store(); } }; // the touch moves changed, so teach them again once
   function lesson() { if (T < toastUntil && mode === 'play') return;
     if (dr && endless()) { $('hint').classList.remove('on'); return; }
-    if (endless()) { const o = mode === 'play' && !s.dead && s.W.obs.find(q => q.z > s.z && q.z - s.z < 30 && /low|bar|jeep/.test(q.k)), k = o && { low: 0, bar: 1, jeep: 2 }[o.k], q = o && ETIPS[k], el = $('hint'); if (q && s.z < 130 && (save.learn[q[0]] || 0) < 2) { el.textContent = document.body.classList.contains('touch') ? q[3] : device === 'pad' ? q[2] : q[4]; el.classList.add('on'); } else el.classList.remove('on'); return; }
-     const h = S.level.hints.find(q => !(q[2] === 'gate' && s.open) && s.z >= q[0] && s.z < q[1] && (save.learn[q[2]] || 0) < 2), el = $('hint'); if (h && mode === 'play' && !s.dead && !s.done) { const w = HOW[h[2]]; el.textContent = document.body.classList.contains('touch') ? w.touch || w.keys : w[device] || w.keys; el.classList.add('on'); } else el.classList.remove('on'); }
+    if (endless()) { const o = mode === 'play' && !s.dead && s.W.obs.find(q => q.z > s.z && q.z - s.z < 30 && /low|bar|jeep/.test(q.k)), k = o && { low: 0, bar: 1, jeep: 2 }[o.k], q = o && ETIPS[k], el = $('hint'); if (q && s.z < 130 && (save.learn[q[0]] || 0) < 2) { el.textContent = document.body.classList.contains('touch') ? byTouch(q[0], q[3]) : device === 'pad' ? q[2] : q[4]; el.classList.add('on'); } else el.classList.remove('on'); return; }
+     const h = S.level.hints.find(q => !(q[2] === 'gate' && s.open) && s.z >= q[0] && s.z < q[1] && (save.learn[q[2]] || 0) < 2), el = $('hint'); if (h && mode === 'play' && !s.dead && !s.done) { const w = HOW[h[2]]; el.textContent = document.body.classList.contains('touch') ? byTouch(h[2], w.touch || w.keys) : w[device] || w.keys; el.classList.add('on'); } else el.classList.remove('on'); }
 
   // ---- one tick
   const floor = () => { if (s.ride >= 0) return 'jeep'; for (const o of S.solids) if (s.z >= o.z0 && s.z <= o.z1 && s.x > o.x0 && s.x < o.x1 && Math.abs(S.topAt(o, s.z) - s.y) < .1) return /plank|ramp|crate|stall/.test(o.k) ? 'plank' : /road/.test(o.k) ? 'road' : /jeep|slide|shed/.test(o.k) ? 'jeep' : 'house'; return 'road'; };
@@ -356,12 +389,12 @@
   // the practice run: one thing at a time, tried again until it works, and no dogs until the end
   const DRILL = [['lane', 'Slide left or right to change lanes', 'Left or Right to change lanes', 'Left or right to change lanes'], ['over', 'Slide up to jump over', 'Space or Up to jump over', 'A to jump over'], ['under', 'Slide down to go under', 'Down or S to slide under', 'Down to slide under'], ['smash', 'Tap twice to dash and smash through', 'Shift or X to dash and smash through', 'B or X to dash and smash through'], ['dodge', 'Jeepney! Change lanes', 'Jeepney! Change lanes', 'Jeepney! Change lanes']];
   function coach() {
-    const d = dr, W = s.W, q = DRILL[d.i], el = $('hint'); let ok = false; for (const v of s.ev || []) { const e = v.e || v; if (e === 'oops') d.bad = 1; if (q && e === q[0] && (e !== 'smash' || s.dsh)) ok = true; }
+    const d = dr, W = s.W, q = DRILL[d.i], el = $('hint'); let ok = false; for (const v of s.ev || []) { const e = v.e || v; if (e === 'oops') d.bad = 1; if (e === 'dash') d.shot = 1; if (q && e === q[0] && (e !== 'smash' || s.dsh)) ok = true; }
     if (!q) { if (--d.wait === 150) { s.chase = 1; s.near = 0; AUDIO.play('bark'); toast(SLANG.say('drilldogs'), 2.6); } if (d.wait <= 0) finishDrill(); return; }
     if (d.wait > 0) { d.wait--; return; }
-    if (!d.on) { d.on = 1; d.bad = 0; d.t = s.t; const put = (k, l, z) => ENDLESS.add(W, k, l, s.z + z); d.obs = q[0] === 'over' || q[0] === 'smash' ? [-1, 0, 1].map(l => put('low', l, 26)) : q[0] === 'under' ? [-1, 0, 1].map(l => put('bar', l, 26)) : q[0] === 'dodge' ? [put('jeep', s.lane, 34)] : []; }
-    el.textContent = document.body.classList.contains('touch') ? q[1] : device === 'pad' ? q[3] : q[2]; el.classList.add('on'); toastUntil = T + .2;
-    if (q[0] === 'dodge') ok = d.obs[0].past && !d.bad; const missed = !ok && d.obs.length && d.obs[0].z + d.obs[0].d < s.z - 1; if (!ok && !missed) return;
+    if (!d.on) { d.on = 1; d.bad = d.shot = 0; d.t = s.t; const put = (k, l, z) => ENDLESS.add(W, k, l, s.z + z); d.obs = q[0] === 'over' || q[0] === 'smash' ? [-1, 0, 1].map(l => put('low', l, 26)) : q[0] === 'under' ? [-1, 0, 1].map(l => put('bar', l, 26)) : q[0] === 'dodge' ? [put('jeep', s.lane, 34)] : []; }
+    el.textContent = document.body.classList.contains('touch') ? byTouch(q[0], q[1]) : device === 'pad' ? q[3] : q[2]; el.classList.add('on'); toastUntil = T + .2;
+    if (q[0] === 'dodge') ok = d.obs[0].past && !d.bad; if (q[0] === 'smash' && d.shot && !d.bad && onTouch() && arrows()) ok = ok || d.obs[0].past; /* a double tap jumps first, so the dash may go over */ const missed = !ok && d.obs.length && d.obs[0].z + d.obs[0].d < s.z - 1; if (!ok && !missed) return;
     el.classList.remove('on'); d.on = 0; d.wait = 70; if (ok) { d.i++; d.got++; AUDIO.play('check'); toast(SLANG.say('drillok'), .9); if (d.i === DRILL.length) d.wait = 210; } else toast(SLANG.say('drillno'), 1);
   }
   function finishDrill() {
@@ -369,7 +402,7 @@
   }
   // endless mode: a press is a change of lane, a jump, a slide or a dash
   function tickEndless() {
-    let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; const hit = held0 < 0 ? 0 : v & ~held0; held0 = v; const A = ENDLESS.ACT; let a = acts; acts = 0; if (hit & S.L) a |= A.left; if (hit & S.RT) a |= A.right; if (hit & (S.J | S.F)) a |= A.jump; if (hit & S.B) a |= A.slide; if (hit & S.D) a |= A.dash; going = true;
+    let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; if (act.wait && !--act.wait) acts |= ENDLESS.ACT.jump; const hit = held0 < 0 ? 0 : v & ~held0; held0 = v; const A = ENDLESS.ACT; let a = acts; acts = 0; if (hit & S.L) a |= A.left; if (hit & S.RT) a |= A.right; if (hit & (S.J | S.F)) a |= A.jump; if (hit & S.B) a |= A.slide; if (hit & S.D) a |= A.dash; going = true;
     if (a) keysRec.push([s.t, a]); prev = { x: s.x, y: s.y, z: s.z }; ENDLESS.step(s, a);
     if (s.gr && !s.dead && !s.sl) { stride += s.vz / 60; if (stride > 2.6) { stride = 0; AUDIO.step(s.y > 2 ? 'jeep' : 'road'); } }
     for (const q of s.ev || []) { const e = q.e || q, o = q.o;
@@ -416,14 +449,14 @@
     if (mode === 'menu' && ART.stage.k === 'start' && ART.stage.t > 7) ART.show('tour'); else if (mode === 'menu' && ART.stage.k === 'tour' && ART.stage.t > 50) ART.show('start');
     const scene = mode === 'play' || (back === 'pause' && mode !== 'menu') ? 'play' : back === 'result' ? 'result' : 'menu', frozen = back === 'pause' && mode !== 'play';
     const al = frozen ? 1 : going && !s.done ? acc * 60 : 1; shake = shake > .02 ? shake * .86 : 0;
-    ART.draw({ s, prev, al, dt: frozen ? 0 : dt, T, mode: scene, going, shake, still, found: found(), chase: endless(), heat: endless() ? 1 : Math.max(0, 1 - s.t / COLD) });
+    ART.draw({ s, prev, al, dt: frozen ? 0 : dt, T, mode: scene, going, shake, still, found: found(), spot: onTouch() && mode === 'play' ? aim : null, chase: endless(), heat: endless() ? 1 : Math.max(0, 1 - s.t / COLD) });
     if (pic === 1) { try { snap = document.createElement('canvas'); snap.width = Math.min(900, cv.width); snap.height = Math.round(snap.width * cv.height / cv.width); snap.getContext('2d').drawImage(cv, 0, 0, snap.width, snap.height); } catch { snap = null; } pic = 2; }
     if (!$('hud').hidden) { const e = endless(); say('time', dr && e ? 'Practice' : e ? Math.floor(s.run) + ' m' : fmt(s.t)); $('heat').firstChild.style.transform = `scaleX(${e ? 1 - s.dcd / s.cool : Math.max(0, 1 - s.t / COLD)})`; if (e) { say('haul', dr ? `Step ${Math.min(5, dr.i + 1)} of 5` : s.got + ' pandesal'); say('power', s.taho ? 'Taho ' + Math.ceil(s.taho / 60) : s.magnet ? 'Bilao ' + Math.ceil(s.magnet / 60) : s.payong ? 'Payong' : ''); } if (T > deltaUntil) $('delta').classList.remove('on'); }
     requestAnimationFrame(frame);
   }
   AUDIO.mute(save.mute); say('bMute', save.mute ? 'Turn sound on' : 'Turn sound off'); ART.onHit(k => AUDIO.play(k));
   if (window.THREE && ART.init(cv)) {
-    if (NET) document.body.classList.add('net'); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); kids(); course(0); show('menu'); fromLink(); if (save.kid === undefined) show('kid'); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
+    if (NET) document.body.classList.add('net'); ctl(); if (SITE) $('bAdd').hidden = true; gfx(); if (!all.find(q => q[0] === 'shirt' && q[1] === save.wear.shirt && q[4]())) save.wear.shirt = 0; if (!all.find(q => q[0] === 'tray' && q[1] === save.wear.tray && q[4]())) save.wear.tray = 0; if (!CAST.list[save.wear.cast || 0] || !owns(save.wear.cast || 0)) save.wear.cast = 0; SLANG.as(save.wear.cast || 0); ART.dress(save.wear); kids(); course(0); show('menu'); fromLink(); if (save.kid === undefined) show('kid'); addEventListener('hashchange', fromLink); $('bPlay').disabled = false; say('bPlay', 'Play'); requestAnimationFrame(frame);
     const cl = window.claude; if (typeof HOME !== 'undefined') saver = { save: async ({ filename, data }) => { const f = new File([data], filename, { type: data.type }); if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [f], text: $('cmsg').value }); } catch (e) { if (e.name !== 'AbortError') throw e; } return; } const a = document.createElement('a'); a.href = URL.createObjectURL(data); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); } }; if (cl && cl.use) cl.use('downloads').then(d => { saver = d; }, () => {}); if (cl && cl.use) cl.use('db').then(d => { db = d; if (db) { listen(); } if (mode === 'board') note(); }, () => {});
   } else { for (const id of PANELS) $(id).hidden = id !== 'menu'; $('bPlay').disabled = true; say('bPlay', '3D could not start'); say('blurb', 'This browser could not start 3D graphics. Try another browser, or turn on hardware acceleration in its settings.'); }
 }
