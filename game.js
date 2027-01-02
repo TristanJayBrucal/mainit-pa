@@ -57,7 +57,7 @@
   function reset() {
     won = 0; pic = 0; snap = null;
     if (endless()) { legNow = 0; { const l = drilling ? [WORLD[0]] : plan(); CHASE.travel(l); ART.look(l[0].id); AUDIO.place(tune(l[0].id)); } s = ENDLESS.start((Math.random() * 4294967296) >>> 0, { ...save.up }, drilling, CHASE.route().map(p => p.n)); dr = drilling ? { i: 0, wait: 60, got: 0 } : null; if (dr) { s.chase = 0; s.near = 300; } $('hint').classList.remove('on'); toastUntil = 0; acts = 0; held0 = -1; } else { s = S.fresh(); s.open = opened(); }
-    prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {};
+    prev = { x: s.x, y: s.y, z: s.z }; rec = [Q(s.x), Q(s.y), Q(s.z)]; keysRec = []; going = false; deltaUntil = 0; acc = 0; stride = 0; near = {}; RESCUE.clear();
     ghosts = []; if (endless()) { ART.ghosts(ghosts); return; } const r = nextRival(), b = best(); if (rival) ghosts.push(rival); if (r && r !== rival) ghosts.push(r); if (b) ghosts.push({ id: 'best', name: 'Your best', ...b }); ART.ghosts(ghosts);
   }
   const PANELS = ['menu', 'places', 'more', 'result', 'pause', 'board', 'friend', 'closet', 'settings', 'help', 'quests', 'card', 'move', 'cast', 'faces', 'kid', 'tale', 'story'], ROOT = ['menu', 'result', 'pause', 'play'];
@@ -373,9 +373,9 @@
     const now = (b(0) ? 1 : 0) | (b(9) ? 2 : 0) | (b(3) ? 4 : 0), hit = now & ~padWas; padWas = now; if (padBits) { isTouch(false); device = 'pad'; }
     if (mode === 'play') { if (hit & 2) show('pause'); else if (hit & 4) reset(); } else if (hit & 3) { if (mode === 'pause') show('play'); else if (mode === 'story') STORY.next(); else if (mode === back) play(); else goBack(); padBits = 0; }
   }
-  const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; if (!onTouch()) { aim = null; return v | held(up, S.J) | held(dash, S.D); }
+  const read = () => { let v = padBits; for (const k in keys) if (keys[k]) v |= MAP[k] || 0; for (const k in touch) v |= touch[k]; if (!onTouch()) { aim = null; return RESCUE.keys(s, v | held(up, S.J) | held(dash, S.D), ''); }
     if (act.soon) { act.soon--; if (s.gr) { act.soon = 0; press(up, 26); } } if (act.dash) { act.dash--; if (!s.dcd && !s.dsh && (s.gr || s.ad)) { act.dash = 0; press(dash, 4); } }
-    v |= held(up, S.J) | held(dash, S.D); if (S.G && S.G.rule.glide && !s.gr && !up.gap && [...fingers.values()].some(f => f.side > 0 || f.top)) v |= S.J; if (going) v |= v & S.B ? 0 : S.F; if (v & S.D) return v & S.J | S.D | S.F; /* a dash always goes straight ahead, whatever the thumb is doing */ return going ? guide(v) : v; };
+    v |= held(up, S.J) | held(dash, S.D); if (S.G && S.G.rule.glide && !s.gr && !up.gap && [...fingers.values()].some(f => f.side > 0 || f.top)) v |= S.J; if (going) { v |= v & S.B ? 0 : S.F; v = RESCUE.keys(s, v, 'self'); if (RESCUE.busy) { aim = null; return v; } } if (v & S.D) return v & S.J | S.D | S.F; /* a dash always goes straight ahead, whatever the thumb is doing */ return going ? guide(v) : v; };
   $('bPlay').onclick = $('bAgain').onclick = $('bRestart2').onclick = play; $('bRetry').onclick = () => { reset(); show('play'); }; $('bPause').onclick = () => show('pause'); $('bResume').onclick = () => { AUDIO.start(); show('play'); }; $('bMute').onclick = mute;
   for (const b of document.querySelectorAll('[data-go]')) b.onclick = () => { AUDIO.start(); b.dataset.go === 'back' ? goBack() : show(b.dataset.go); };
   for (const b of $('lands').children) b.onclick = () => { land = b.dataset.k; lp = 0; AUDIO.play('lane'); places(); };
@@ -437,10 +437,13 @@
     if (s.t === 20 && !dr) AUDIO.play('bark'); if (s.t % 15 === 0) { for (const o of s.W.obs) if (o.v && !o.horn && o.t0 !== undefined && ENDLESS.at(o, s) - s.z < 60) { o.horn = 1; AUDIO.play('horn'); } AUDIO.band(true, s.now === 'brownout' ? 0 : s.now === 'parada' ? 3 : Math.min(3, Math.floor(s.z / 350))); AUDIO.bed(s.now === 'ulan' ? 2.4 : 0, Math.max(0, Math.min(1, (s.vz - 12) / 16))); }
     const k = ENDLESS.leg(s.z); if (k !== legNow) { legNow = k; const p = CHASE.route()[k % CHASE.route().length]; ART.look(p.id); AUDIO.place(tune(p.id)); near.hi = 0; } if (!dr && !near.hi && s.z > (k ? k * ENDLESS.STAGE - 12 : 1)) { near.hi = 1; arrive(CHASE.route()[k % CHASE.route().length]); }
   }
+  // standing in front of something too high: say what to do about it (rescue.js also runs the phone player back there)
+  function stuck() { const k = RESCUE.tip; if (!k) { near.stuck = ''; return; } if (k === near.stuck && T < toastUntil) return; if (k !== near.stuck && RESCUE.busy) buzz(25); near.stuck = k; const w = HOW[k], on = onTouch();
+    toast(k === 'smash' ? on ? arrows() ? 'Tap the button twice to break through' : 'Tap twice to break through' : device === 'pad' ? 'B or X to break through' : 'Shift or X to break through' : w ? on ? byTouch(k, w.touch) : w[device] || w.keys : k, 2.4); }
   function tick() {
     if (endless()) return tickEndless();
     const inp = read(); if (!going) { if (!inp) return; going = true; }
-    prev = { x: s.x, y: s.y, z: s.z }; if (keysRec.length <= CODE.MAX) keysRec.push(inp); const air = !s.gr; S.step(s, inp);
+    prev = { x: s.x, y: s.y, z: s.z }; if (keysRec.length <= CODE.MAX) keysRec.push(inp); const air = !s.gr; S.step(s, inp); stuck();
     if (s.t % 3 === 0) rec.push(Q(s.x), Q(s.y), Q(s.z)); if (s.t === 60) learned('run'); if (s.gr && s.m < -.3 && !near.slide) { near.slide = 1; learned('slide'); }
     for (const q of S.level.hints) if (/^(cart|wet|mud|kalabaw|lusis|gate|crab|sand|alon|trike|across|burst|tip\d)$/.test(q[2]) && s.z >= q[1] && !near[q[2]]) { near[q[2]] = 1; learned(own(q[2])); }
     (S.level.parols || []).forEach((p, i) => { if (s.dead || found()[i] || Math.hypot(s.x - p[0], s.y + .9 - p[1], s.z - p[2]) > 1.35) return; const l = save.parols[key] = [0, 1, 2].map(k => k === i || !!found()[k]), n = l.filter(Boolean).length, far = TOURS.L[seed]; if (n === 3 && far) save.bank += 100; store(); AUDIO.play('unlock'); ART.burst('parol', s); toast(SLANG.say(n === 3 ? far ? 'allfound' : 'parols' : 'parol', n)); });
