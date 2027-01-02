@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+// The upload key never goes in this public repository. MAINIT_SIGNING points at a properties file kept elsewhere.
+def signing = new Properties()
+def signingFile = System.getenv('MAINIT_SIGNING')
+if (signingFile) new File(signingFile).withInputStream { signing.load(it) }
+
+android {
+    namespace 'com.mainitpa.game'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.mainitpa.game'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+    if (signingFile) signingConfigs { upload {
+        storeFile new File(new File(signingFile).parentFile, signing.storeFile)
+        storePassword signing.storePassword
+        keyAlias signing.keyAlias
+        keyPassword signing.keyPassword
+    } }
+    buildTypes { release {
+        minifyEnabled true
+        shrinkResources true
+        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        if (signingFile) signingConfig signingConfigs.upload
+    } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'androidx.core:core:1.17.0' }
