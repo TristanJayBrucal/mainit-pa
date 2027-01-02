@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
     private FrameLayout frame;
     private WebView web;
     private String edges = "";
+    private int restarts;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -136,7 +137,7 @@ public class MainActivity extends Activity {
         @Override public void onPageFinished(WebView v, String url) { if (!edges.isEmpty()) v.evaluateJavascript(edges, null); }
         @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { // low memory: open the game again instead of closing
             frame.removeView(v); v.destroy(); web = null;
-            if (!isFinishing()) open();
+            if (!isFinishing() && ++restarts <= 3) open(); else finish(); // but never in an endless loop
             return true;
         }
     }
